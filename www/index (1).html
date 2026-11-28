@@ -1,0 +1,1646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>SmartAttend Pro — Face, Biometric & NFC/RFID Attendance</title>
+  <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      padding-bottom: 92px;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .hidden { display: none !important; }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 14px 16px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+    }
+    .header-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #22d3ee);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title-row { display: flex; align-items: center; gap: 6px; }
+    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
+    .badge-apk {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+    .brand-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .ai-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.2);
+      color: #fcd34d;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      white-space: nowrap;
+    }
+    .ai-badge.ready {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+    .toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      width: 92%;
+      max-width: 380px;
+      background: rgba(15, 23, 42, 0.96);
+      color: #ffffff;
+      padding: 12px 16px;
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      border: 1px solid #334155;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .section { display: flex; flex-direction: column; gap: 14px; }
+    .card {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 15px;
+      border: 1px solid rgba(226, 232, 240, 0.9);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .label-xs { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; }
+    input[type="date"], input[type="month"], input[type="text"], select {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      color: #1e293b;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 8px 12px;
+      outline: none;
+    }
+    input:focus, select:focus { border-color: #4f46e5; }
+    .stat-pills { display: flex; gap: 8px; text-align: center; }
+    .stat-pill { padding: 6px 12px; border-radius: 14px; min-width: 64px; }
+    .stat-pill.present { background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; }
+    .stat-pill.absent { background: #fff1f2; border: 1px solid #fecdd3; color: #be123c; }
+    .stat-pill .num { font-size: 18px; font-weight: 800; line-height: 1.2; }
+    .seg-control-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 16px;
+      gap: 4px;
+    }
+    .seg-control-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 16px;
+      gap: 4px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      padding: 10px 6px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 800;
+      color: #475569;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+    .seg-btn.active {
+      background: #ffffff;
+      color: #4f46e5;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    }
+    .camera-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      max-height: 310px;
+      background: #020617;
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .camera-box video, .camera-box canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .camera-box canvas { pointer-events: none; }
+    .camera-placeholder { text-align: center; padding: 24px; color: #cbd5e1; }
+    .camera-placeholder h3 { color: #ffffff; font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+    .camera-placeholder p { font-size: 12px; color: #94a3b8; line-height: 1.4; }
+    @keyframes scanLine {
+      0% { top: 8%; opacity: 0.25; }
+      50% { top: 88%; opacity: 1; }
+      100% { top: 8%; opacity: 0.25; }
+    }
+    .scanner-beam {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #818cf8, transparent);
+      box-shadow: 0 0 14px #38bdf8;
+      animation: scanLine 2.4s infinite ease-in-out;
+    }
+    .match-banner {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      right: 12px;
+      background: rgba(5, 150, 105, 0.95);
+      color: #ffffff;
+      padding: 10px 14px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nfc-pulse-box {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 20px 16px;
+      text-align: center;
+      border: 1px solid #334155;
+    }
+    .nfc-ring {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      background: rgba(34, 211, 238, 0.14);
+      border: 2px solid #22d3ee;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+    }
+    .btn {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: #4f46e5; color: #ffffff; box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25); }
+    .btn-danger { background: #e11d48; color: #ffffff; }
+    .btn-success { background: #059669; color: #ffffff; }
+    .btn-dark { background: #0f172a; color: #ffffff; }
+    .btn-cyan { background: #0891b2; color: #ffffff; }
+    .btn-soft { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; }
+    .btn-gradient {
+      width: 100%;
+      padding: 15px;
+      font-size: 14px;
+      background: linear-gradient(90deg, #4f46e5, #0891b2);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.3);
+    }
+    .btn-sm { padding: 7px 11px; font-size: 11px; border-radius: 10px; }
+    .flex-1 { flex: 1; }
+    .w-full { width: 100%; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .list-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      object-fit: cover;
+      background: #eef2ff;
+      color: #4f46e5;
+      font-weight: 800;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .tag { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 8px; white-space: nowrap; }
+    .tag-p { background: #d1fae5; color: #065f46; }
+    .tag-a { background: #ffe4e6; color: #9f1239; }
+    .tag-l { background: #fef3c7; color: #92400e; }
+    .tag-c { background: #e0f2fe; color: #0369a1; }
+    .tag-neutral { background: #e2e8f0; color: #475569; }
+    .status-btn {
+      border: none;
+      width: 34px;
+      height: 32px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 800;
+      background: #f1f5f9;
+      color: #475569;
+      cursor: pointer;
+    }
+    .status-btn.p-on { background: #059669; color: #ffffff; }
+    .status-btn.a-on { background: #e11d48; color: #ffffff; }
+    .status-btn.l-on { background: #f59e0b; color: #ffffff; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { padding: 8px 6px; border-bottom: 1px solid #f1f5f9; text-align: left; }
+    th { font-size: 10px; text-transform: uppercase; color: #64748b; }
+    .cell-btn {
+      width: 26px;
+      height: 26px;
+      border: none;
+      border-radius: 7px;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      background: #f1f5f9;
+      color: #64748b;
+    }
+    .cell-btn.P { background: #10b981; color: #ffffff; }
+    .cell-btn.A { background: #f43f5e; color: #ffffff; }
+    .cell-btn.L { background: #f59e0b; color: #ffffff; }
+
+    /* Bottom Navigation */
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      background: #ffffff;
+      border-top: 1px solid #cbd5e1;
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+    }
+    .nav-grid {
+      max-width: 720px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      border-radius: 12px;
+      padding: 6px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-btn.active {
+      background: #eef2ff;
+      color: #4f46e5;
+      font-weight: 800;
+    }
+    .nav-icon { font-size: 18px; line-height: 1.1; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(2, 6, 23, 0.72);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .modal-sheet {
+      background: #ffffff;
+      width: 100%;
+      max-width: 480px;
+      border-radius: 24px 24px 0 0;
+      padding: 20px;
+      max-height: 92vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 600px) {
+      .modal-backdrop { align-items: center; padding: 16px; }
+      .modal-sheet { border-radius: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="24" height="24" fill="none" stroke="#ffffff" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <span class="brand-title">SmartAttend Pro</span>
+            <span id="nativeBadge" class="badge-apk">APK + NFC</span>
+          </div>
+          <div class="brand-sub">Face, Biometric & RFID/NFC Attendance</div>
+        </div>
+      </div>
+      <span id="aiStatusBadge" class="ai-badge">AI Loading...</span>
+    </div>
+  </header>
+
+  <div id="toast" class="toast hidden">
+    <span id="toastIcon">✅</span>
+    <span id="toastMsg">Marked Present</span>
+  </div>
+
+  <main>
+    <!-- TAB 1: SCAN -->
+    <section id="tab-scan" class="section">
+      <div class="card row-between">
+        <div>
+          <div class="label-xs">Attendance Date</div>
+          <input type="date" id="scanDateInput" onchange="renderScanDashboard()" style="margin-top:4px;" />
+        </div>
+        <div class="stat-pills">
+          <div class="stat-pill present">
+            <div class="label-xs" style="color:#059669;">Present</div>
+            <div id="scanPresentCount" class="num">0</div>
+          </div>
+          <div class="stat-pill absent">
+            <div class="label-xs" style="color:#e11d48;">Absent</div>
+            <div id="scanAbsentCount" class="num">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="seg-control-3">
+        <button id="modeFaceBtn" class="seg-btn active" onclick="setScanMode('face')">📸 Face AI</button>
+        <button id="modeNfcBtn" class="seg-btn" onclick="setScanMode('nfc')">📡 RFID / NFC</button>
+        <button id="modeBioBtn" class="seg-btn" onclick="setScanMode('biometric')">👆 Biometric</button>
+      </div>
+
+      <!-- MODE 1: FACE AI -->
+      <div id="faceScanPanel" class="card" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="camera-box">
+          <video id="cameraVideo" autoplay muted playsinline class="hidden"></video>
+          <canvas id="overlayCanvas"></canvas>
+          <div id="scannerBeam" class="scanner-beam hidden"></div>
+          <div id="cameraPlaceholder" class="camera-placeholder">
+            <h3>Camera Ready for Face Attendance</h3>
+            <p>Point phone camera at student's face to verify against enrolled Face ID and mark Present automatically.</p>
+          </div>
+          <div id="liveMatchBanner" class="match-banner hidden">
+            <div>
+              <div style="font-size:10px;font-weight:800;opacity:0.85;">FACE VERIFIED</div>
+              <div id="liveMatchName" style="font-size:14px;font-weight:800;">Student Name</div>
+            </div>
+            <span style="background:#fff;color:#047857;font-size:11px;font-weight:800;padding:4px 8px;border-radius:8px;">PRESENT ✓</span>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button id="toggleCameraBtn" class="btn btn-primary flex-1" onclick="toggleCamera()">Start Face Scanner</button>
+          <button class="btn btn-soft" onclick="switchCameraFacing()">🔄 Flip</button>
+        </div>
+      </div>
+
+      <!-- MODE 2: RFID / NFC TAG SCANNER -->
+      <div id="nfcScanPanel" class="card hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="nfc-pulse-box">
+          <div class="nfc-ring">📡</div>
+          <div style="font-size:15px;font-weight:800;">RFID / NFC Smart Card Reader</div>
+          <div id="nfcListenerStatus" style="font-size:12px;color:#67e8f9;margin-top:4px;font-weight:700;">Tap "Start NFC Tag Reader" or enter/scan Tag ID</div>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button id="toggleNfcBtn" class="btn btn-cyan flex-1" onclick="toggleNfcReader()">📡 Start NFC Tag Reader</button>
+          <button class="btn btn-soft" onclick="openStudentModal()">+ Assign Tag</button>
+        </div>
+
+        <div style="border-top:1px solid #f1f5f9;padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+          <div class="label-xs">Quick RFID / NFC Tag ID Lookup or Keyboard/USB Reader Input</div>
+          <div style="display:flex;gap:8px;">
+            <input id="quickTagInput" type="text" class="flex-1" placeholder="Enter or scan Tag ID (e.g. TAG-101)" onkeydown="if(event.key==='Enter') markAttendanceByTagId()" />
+            <button class="btn btn-success btn-sm" onclick="markAttendanceByTagId()">Mark Present</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODE 3: DIRECT BIOMETRIC / ONE-TAP VERIFY (NO PIN) -->
+      <div id="bioScanPanel" class="card hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="row-between">
+          <div>
+            <div style="font-size:15px;font-weight:800;">Biometric & One-Tap Attendance</div>
+            <div style="font-size:12px;color:#64748b;margin-top:2px;">Select student and authenticate via phone sensor or one-tap verify.</div>
+          </div>
+          <span id="bioSensorCapability" class="tag tag-p">No PIN Required</span>
+        </div>
+
+        <div>
+          <div class="label-xs" style="margin-bottom:6px;">Select Student</div>
+          <select id="bioStudentSelect" class="w-full"></select>
+        </div>
+
+        <button class="btn btn-gradient" onclick="triggerPhoneBiometricAttendance()">
+          👆 Scan Biometric / Mark Present
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="row-between" style="margin-bottom:10px;">
+          <div style="font-size:14px;font-weight:800;">Attendance Activity Log</div>
+          <span id="todayLogDateLabel" style="font-size:11px;color:#64748b;font-weight:700;"></span>
+        </div>
+        <div id="todayScanFeed" style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: STUDENTS -->
+    <section id="tab-students" class="section hidden">
+      <div class="card row-between">
+        <div>
+          <div style="font-size:15px;font-weight:800;">Student Directory</div>
+          <div style="font-size:12px;color:#64748b;">Enroll student face & RFID/NFC tag IDs</div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="openStudentModal()">+ Add Student</button>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <input id="studentSearchInput" type="text" class="flex-1" placeholder="Search name, roll no, or tag ID..." oninput="renderStudentsList()" />
+        <select id="studentClassFilter" onchange="renderStudentsList()"><option value="ALL">All Classes</option></select>
+      </div>
+      <div id="studentsListContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </section>
+
+    <!-- TAB 3: REGISTER -->
+    <section id="tab-register" class="section hidden">
+      <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="row-between">
+          <div>
+            <div style="font-size:15px;font-weight:800;">Manual & Past Attendance</div>
+            <div style="font-size:12px;color:#64748b;">Fill attendance for any past day, month, or year</div>
+          </div>
+          <div class="seg-control-2" style="width:150px;">
+            <button id="regViewDayBtn" class="seg-btn active" onclick="setRegisterView('day')">Daily</button>
+            <button id="regViewMonthBtn" class="seg-btn" onclick="setRegisterView('month')">Month</button>
+          </div>
+        </div>
+        <div id="regDayControls" class="grid-2">
+          <div>
+            <div class="label-xs" style="margin-bottom:4px;">Select Any Date</div>
+            <input type="date" id="manualDateInput" class="w-full" onchange="renderManualRegister()" />
+          </div>
+          <div>
+            <div class="label-xs" style="margin-bottom:4px;">Filter Class</div>
+            <select id="manualClassFilter" class="w-full" onchange="renderManualRegister()"><option value="ALL">All Classes</option></select>
+          </div>
+        </div>
+        <div id="regMonthControls" class="grid-2 hidden">
+          <div>
+            <div class="label-xs" style="margin-bottom:4px;">Month & Year</div>
+            <input type="month" id="manualMonthInput" class="w-full" onchange="renderMonthlyGrid()" />
+          </div>
+          <div>
+            <div class="label-xs" style="margin-bottom:4px;">Filter Class</div>
+            <select id="monthGridClassFilter" class="w-full" onchange="renderMonthlyGrid()"><option value="ALL">All Classes</option></select>
+          </div>
+        </div>
+      </div>
+
+      <div id="manualDayContainer" style="display:flex;flex-direction:column;gap:10px;">
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-success btn-sm flex-1" onclick="bulkMarkDate('P')">✓ All Present</button>
+          <button class="btn btn-danger btn-sm flex-1" onclick="bulkMarkDate('A')">✕ All Absent</button>
+          <button class="btn btn-soft btn-sm" onclick="bulkMarkDate('')">Clear</button>
+        </div>
+        <div id="manualStudentRows" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+
+      <div id="manualMonthContainer" class="card hidden">
+        <div style="font-size:11px;color:#64748b;margin-bottom:8px;">Tap any day cell to cycle: <b>P → A → L → -</b></div>
+        <div class="table-wrap"><table id="monthlyMatrixTable"></table></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: REPORTS -->
+    <section id="tab-reports" class="section hidden">
+      <div class="seg-control-2">
+        <button id="repSubDailyBtn" class="seg-btn active" onclick="setReportSubTab('daily')">📋 Daily Present / Absent</button>
+        <button id="repSubPeriodBtn" class="seg-btn" onclick="setReportSubTab('period')">📊 Annual / Period Total</button>
+      </div>
+
+      <div id="reportDailyPanel" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card row-between" style="flex-wrap:wrap;">
+          <div>
+            <div class="label-xs" style="margin-bottom:4px;">Report Date</div>
+            <input type="date" id="reportDateInput" onchange="renderDailyReport()" />
+          </div>
+          <select id="reportDailyClassFilter" onchange="renderDailyReport()"><option value="ALL">All Classes</option></select>
+          <button class="btn btn-success btn-sm" onclick="copyAbsentWhatsApp()">📲 Copy Absent List</button>
+        </div>
+
+        <div class="grid-3" style="text-align:center;">
+          <div class="card" style="padding:12px;"><div class="label-xs">Total</div><div id="repTotalStudents" style="font-size:20px;font-weight:800;">0</div></div>
+          <div class="card" style="padding:12px;background:#ecfdf5;border-color:#a7f3d0;"><div class="label-xs" style="color:#059669;">Present</div><div id="repPresentStudents" style="font-size:20px;font-weight:800;color:#047857;">0</div></div>
+          <div class="card" style="padding:12px;background:#fff1f2;border-color:#fecdd3;"><div class="label-xs" style="color:#e11d48;">Absent</div><div id="repAbsentStudents" style="font-size:20px;font-weight:800;color:#be123c;">0</div></div>
+        </div>
+
+        <div class="card" style="border-color:#fecdd3;">
+          <div class="row-between" style="margin-bottom:8px;">
+            <span style="font-size:14px;font-weight:800;color:#be123c;">✕ Absent Students</span>
+            <span id="absentBadgeCount" class="tag tag-a">0</span>
+          </div>
+          <div id="absentStudentsList"></div>
+        </div>
+
+        <div class="card" style="border-color:#a7f3d0;">
+          <div class="row-between" style="margin-bottom:8px;">
+            <span style="font-size:14px;font-weight:800;color:#047857;">✓ Present Students</span>
+            <span id="presentBadgeCount" class="tag tag-p">0</span>
+          </div>
+          <div id="presentStudentsList"></div>
+        </div>
+      </div>
+
+      <div id="reportPeriodPanel" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <button class="btn btn-soft btn-sm" onclick="applyPeriodPreset('month')">This Month</button>
+            <button class="btn btn-soft btn-sm" onclick="applyPeriodPreset('lastMonth')">Last Month</button>
+            <button class="btn btn-soft btn-sm" onclick="applyPeriodPreset('quarter')">Last 90 Days</button>
+            <button class="btn btn-soft btn-sm" onclick="applyPeriodPreset('year')">Full Year</button>
+          </div>
+          <div class="grid-2">
+            <div><div class="label-xs" style="margin-bottom:4px;">From Date</div><input type="date" id="periodStartInput" class="w-full" onchange="renderPeriodReport()" /></div>
+            <div><div class="label-xs" style="margin-bottom:4px;">To Date</div><input type="date" id="periodEndInput" class="w-full" onchange="renderPeriodReport()" /></div>
+          </div>
+          <div class="row-between">
+            <select id="periodClassFilter" onchange="renderPeriodReport()"><option value="ALL">All Classes</option></select>
+            <button class="btn btn-dark btn-sm" onclick="exportPeriodCSV()">⬇ Export CSV</button>
+          </div>
+        </div>
+
+        <div class="card table-wrap">
+          <div class="row-between" style="margin-bottom:8px;">
+            <span style="font-size:14px;font-weight:800;">Cumulative Summary</span>
+            <span id="periodWorkingDaysLabel" class="tag tag-p">0 Days</span>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Roll / Name</th><th style="text-align:center;">Present</th><th style="text-align:center;">Absent</th><th style="text-align:right;">%</th></tr>
+            </thead>
+            <tbody id="periodSummaryBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card row-between">
+        <div>
+          <div style="font-size:13px;font-weight:800;">Backup & Restore</div>
+          <div style="font-size:11px;color:#64748b;">Save or restore student & attendance JSON</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-soft btn-sm" onclick="exportBackupJSON()">Backup</button>
+          <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+            Restore
+            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- STUDENT ENROLLMENT MODAL -->
+  <div id="studentModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="row-between">
+        <span id="modalTitle" style="font-size:16px;font-weight:800;">Enroll Student, Face & RFID/NFC</span>
+        <button class="btn btn-soft btn-sm" onclick="closeStudentModal()">✕</button>
+      </div>
+      <input type="hidden" id="editStudentId" />
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;">
+        <div><div class="label-xs" style="margin-bottom:4px;">Full Name *</div><input id="stuNameInput" type="text" class="w-full" placeholder="e.g., Aarav Sharma" /></div>
+        <div><div class="label-xs" style="margin-bottom:4px;">Roll No *</div><input id="stuRollInput" type="text" class="w-full" placeholder="101" /></div>
+      </div>
+      <div><div class="label-xs" style="margin-bottom:4px;">Class / Section</div><input id="stuClassInput" type="text" class="w-full" placeholder="e.g., Class 10-A" /></div>
+
+      <!-- RFID / NFC Tag Assignment -->
+      <div class="card" style="background:#f0f9ff;border-color:#bae6fd;display:flex;flex-direction:column;gap:8px;">
+        <div class="row-between">
+          <span style="font-size:12px;font-weight:800;color:#0369a1;">📡 RFID / NFC Tag ID</span>
+          <button type="button" class="btn btn-cyan btn-sm" onclick="readNfcIntoModal()">Scan NFC Tag</button>
+        </div>
+        <input id="stuTagInput" type="text" class="w-full" placeholder="e.g., TAG-101 or NFC serial" />
+      </div>
+
+      <!-- Face ID Enrollment -->
+      <div class="card" style="background:#f8fafc;display:flex;flex-direction:column;gap:10px;">
+        <div class="row-between">
+          <span style="font-size:12px;font-weight:800;">📸 Face ID Enrollment</span>
+          <span id="modalFaceStatus" style="font-size:11px;font-weight:800;color:#d97706;">Not Enrolled</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;">
+          <img id="modalPhotoPreview" src="" alt="Face" class="avatar hidden" style="width:60px;height:60px;" />
+          <div id="modalPhotoPlaceholder" class="avatar" style="width:60px;height:60px;font-size:22px;">👤</div>
+          <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+            <button type="button" class="btn btn-primary btn-sm w-full" onclick="startEnrollCamera()">📷 Capture Live Face</button>
+            <label class="btn btn-soft btn-sm w-full" style="cursor:pointer;">
+              🖼 Upload Face Photo
+              <input type="file" accept="image/*" onchange="handleEnrollPhotoUpload(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+        <div id="enrollCameraBox" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+          <video id="enrollVideo" autoplay muted playsinline style="width:100%;height:180px;object-fit:cover;border-radius:12px;background:#000;"></video>
+          <button type="button" class="btn btn-success btn-sm w-full" onclick="captureEnrollSnapshot()">✓ Capture & Extract Face ID</button>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-primary w-full" onclick="saveStudentRecord()">Save Student Profile</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <div class="nav-grid">
+      <button id="nav-scan" class="nav-btn active" onclick="switchTab('scan')">
+        <span class="nav-icon">📷</span>
+        <span>Scan</span>
+      </button>
+      <button id="nav-students" class="nav-btn" onclick="switchTab('students')">
+        <span class="nav-icon">🎓</span>
+        <span>Students</span>
+      </button>
+      <button id="nav-register" class="nav-btn" onclick="switchTab('register')">
+        <span class="nav-icon">📅</span>
+        <span>Register</span>
+      </button>
+      <button id="nav-reports" class="nav-btn" onclick="switchTab('reports')">
+        <span class="nav-icon">📊</span>
+        <span>Reports</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'smartattend_pro_apk_v4';
+    const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/model';
+    const NL = String.fromCharCode(10);
+
+    let appState = { students: [], attendance: {} };
+    let modelsLoaded = false;
+    let cameraStream = null;
+    let enrollStream = null;
+    let scanInterval = null;
+    let facingMode = 'user';
+    let lastScanTimestamps = {};
+    let pendingEnrollDescriptor = null;
+    let pendingEnrollPhoto = '';
+    let nfcAbortController = null;
+    let nfcScanning = false;
+
+    function getLocalDateStr(d) {
+      const dt = d || new Date();
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const day = String(dt.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          appState = JSON.parse(raw);
+        } else {
+          seedDemoData();
+        }
+      } catch (e) {
+        seedDemoData();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+      refreshAllViews();
+    }
+
+    function seedDemoData() {
+      const today = new Date();
+      appState.students = [
+        { id: 'stu_1', roll: '101', name: 'Aarav Sharma', className: 'Class 10-A', tagId: 'TAG-101', photo: '', descriptor: null },
+        { id: 'stu_2', roll: '102', name: 'Ananya Verma', className: 'Class 10-A', tagId: 'TAG-102', photo: '', descriptor: null },
+        { id: 'stu_3', roll: '103', name: 'Rohan Gupta', className: 'Class 10-A', tagId: 'TAG-103', photo: '', descriptor: null },
+        { id: 'stu_4', roll: '104', name: 'Priya Singh', className: 'Class 10-B', tagId: 'TAG-104', photo: '', descriptor: null },
+        { id: 'stu_5', roll: '105', name: 'Kabir Yadav', className: 'Class 10-B', tagId: 'TAG-105', photo: '', descriptor: null }
+      ];
+      appState.attendance = {};
+      for (let i = 1; i <= 10; i++) {
+        const d = new Date(today);
+        d.setDate(today.getDate() - i);
+        if (d.getDay() === 0) continue;
+        const ds = getLocalDateStr(d);
+        appState.attendance[ds] = {};
+        appState.students.forEach(function (s, idx) {
+          const p = (i + idx) % 4 !== 0;
+          appState.attendance[ds][s.id] = {
+            status: p ? 'P' : 'A',
+            method: p ? 'RFID / NFC' : 'Manual',
+            time: '08:30 AM'
+          };
+        });
+      }
+      saveState();
+    }
+
+    function showToast(msg, icon) {
+      const t = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon || '✅';
+      t.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(function () {
+        t.classList.add('hidden');
+      }, 3000);
+    }
+
+    function playBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = 880;
+        gain.gain.value = 0.12;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.14);
+      } catch (e) {}
+    }
+
+    // ==================== RFID / NFC TAG SUPPORT ====================
+    async function toggleNfcReader() {
+      if (nfcScanning) {
+        stopNfcReader();
+        return;
+      }
+      if (!('NDEFReader' in window)) {
+        document.getElementById('nfcListenerStatus').textContent = 'Web NFC unavailable in this WebView — use Tag ID box below';
+        showToast('Use Tag ID input below or NFC-enabled Chrome', '📡');
+        return;
+      }
+      try {
+        nfcAbortController = new AbortController();
+        const reader = new NDEFReader();
+        await reader.scan({ signal: nfcAbortController.signal });
+        nfcScanning = true;
+        document.getElementById('toggleNfcBtn').textContent = '⏹ Stop NFC Reader';
+        document.getElementById('nfcListenerStatus').textContent = 'Listening... Hold RFID/NFC tag near back of phone';
+        showToast('NFC Tag Reader active!');
+
+        reader.onreading = function (event) {
+          const serial = (event.serialNumber || '').trim();
+          let payloadText = '';
+          try {
+            if (event.message && event.message.records) {
+              const dec = new TextDecoder();
+              event.message.records.forEach(function (rec) {
+                if (rec.data) payloadText += dec.decode(rec.data);
+              });
+            }
+          } catch (e) {}
+          const scannedId = (payloadText || serial).trim();
+          if (!scannedId) return;
+          document.getElementById('quickTagInput').value = scannedId;
+          handleScannedTagId(scannedId);
+        };
+      } catch (err) {
+        document.getElementById('nfcListenerStatus').textContent = 'NFC permission/sensor off — use Tag ID input below';
+        showToast('Could not start NFC scan', '⚠️');
+      }
+    }
+
+    function stopNfcReader() {
+      nfcScanning = false;
+      if (nfcAbortController) {
+        try { nfcAbortController.abort(); } catch (e) {}
+        nfcAbortController = null;
+      }
+      document.getElementById('toggleNfcBtn').textContent = '📡 Start NFC Tag Reader';
+      document.getElementById('nfcListenerStatus').textContent = 'NFC Tag Reader stopped';
+    }
+
+    async function readNfcIntoModal() {
+      if (!('NDEFReader' in window)) {
+        showToast('Type or paste Tag ID manually in the field', '📡');
+        return;
+      }
+      try {
+        const reader = new NDEFReader();
+        await reader.scan();
+        showToast('Tap NFC tag to back of phone...', '📡');
+        reader.onreading = function (event) {
+          const id = (event.serialNumber || '').trim();
+          if (id) {
+            document.getElementById('stuTagInput').value = id;
+            showToast('Captured NFC Tag: ' + id);
+          }
+        };
+      } catch (e) {
+        showToast('NFC read unavailable here — type Tag ID manually', '⚠️');
+      }
+    }
+
+    function markAttendanceByTagId() {
+      const val = (document.getElementById('quickTagInput').value || '').trim();
+      if (!val) return showToast('Enter or scan a Tag ID first', '⚠️');
+      handleScannedTagId(val);
+    }
+
+    function handleScannedTagId(rawTag) {
+      const needle = rawTag.toLowerCase();
+      const stu = appState.students.find(function (s) {
+        const t = (s.tagId || '').trim().toLowerCase();
+        return (t && t === needle) || s.roll.toLowerCase() === needle;
+      });
+      if (!stu) {
+        showToast('Unknown Tag ID: ' + rawTag + ' (Assign it in Students)', '⚠️');
+        return;
+      }
+      const ds = document.getElementById('scanDateInput').value || getLocalDateStr();
+      markAttendanceRecord(ds, stu.id, 'P', 'RFID/NFC (' + rawTag + ')');
+      document.getElementById('quickTagInput').value = '';
+    }
+
+    // ==================== BIOMETRIC / DIRECT ONE-TAP VERIFY (NO PIN) ====================
+    async function triggerPhoneBiometricAttendance() {
+      const selId = document.getElementById('bioStudentSelect').value;
+      const stu = appState.students.find(function (s) { return s.id === selId; });
+      if (!stu) return showToast('Add a student first', '⚠️');
+      const ds = document.getElementById('scanDateInput').value || getLocalDateStr();
+
+      if (window.PublicKeyCredential) {
+        try {
+          const avail = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+          if (avail) {
+            const challenge = new Uint8Array(32);
+            window.crypto.getRandomValues(challenge);
+            await navigator.credentials.create({
+              publicKey: {
+                challenge: challenge,
+                rp: { name: 'SmartAttend Pro' },
+                user: { id: new Uint8Array(16), name: 'student@smartattend', displayName: 'Student' },
+                pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+                authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
+                timeout: 25000
+              }
+            });
+            markAttendanceRecord(ds, stu.id, 'P', 'Device Biometric');
+            return;
+          }
+        } catch (e) {}
+      }
+
+      // Direct one-tap verification without any PIN dialog
+      markAttendanceRecord(ds, stu.id, 'P', 'Direct Verify');
+    }
+
+    // ==================== FACE AI ====================
+    async function loadFaceModels() {
+      const badge = document.getElementById('aiStatusBadge');
+      try {
+        if (typeof faceapi === 'undefined') {
+          badge.textContent = 'Offline Ready';
+          return;
+        }
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+        ]);
+        modelsLoaded = true;
+        badge.textContent = 'Face AI Ready ✓';
+        badge.classList.add('ready');
+      } catch (err) {
+        badge.textContent = 'Offline Mode';
+      }
+    }
+
+    function setScanMode(mode) {
+      document.getElementById('faceScanPanel').classList.toggle('hidden', mode !== 'face');
+      document.getElementById('nfcScanPanel').classList.toggle('hidden', mode !== 'nfc');
+      document.getElementById('bioScanPanel').classList.toggle('hidden', mode !== 'biometric');
+
+      document.getElementById('modeFaceBtn').classList.toggle('active', mode === 'face');
+      document.getElementById('modeNfcBtn').classList.toggle('active', mode === 'nfc');
+      document.getElementById('modeBioBtn').classList.toggle('active', mode === 'biometric');
+
+      if (mode !== 'face') stopCamera();
+      if (mode !== 'nfc') stopNfcReader();
+    }
+
+    async function toggleCamera() {
+      if (cameraStream) stopCamera();
+      else await startCamera();
+    }
+
+    async function startCamera() {
+      const v = document.getElementById('cameraVideo');
+      const ph = document.getElementById('cameraPlaceholder');
+      const bm = document.getElementById('scannerBeam');
+      const btn = document.getElementById('toggleCameraBtn');
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facingMode, width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        v.srcObject = cameraStream;
+        v.classList.remove('hidden');
+        ph.classList.add('hidden');
+        bm.classList.remove('hidden');
+        btn.textContent = 'Stop Face Scanner';
+        btn.classList.remove('btn-primary');
+        btn.classList.add('btn-danger');
+        v.onloadedmetadata = function () {
+          v.play();
+          startFaceDetectionLoop();
+        };
+      } catch (err) {
+        showToast('Camera permission denied or unavailable', '⚠️');
+      }
+    }
+
+    function stopCamera() {
+      if (scanInterval) clearInterval(scanInterval);
+      scanInterval = null;
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(function (t) { t.stop(); });
+        cameraStream = null;
+      }
+      document.getElementById('cameraVideo').classList.add('hidden');
+      document.getElementById('cameraPlaceholder').classList.remove('hidden');
+      document.getElementById('scannerBeam').classList.add('hidden');
+      document.getElementById('liveMatchBanner').classList.add('hidden');
+      const btn = document.getElementById('toggleCameraBtn');
+      btn.textContent = 'Start Face Scanner';
+      btn.classList.remove('btn-danger');
+      btn.classList.add('btn-primary');
+    }
+
+    async function switchCameraFacing() {
+      facingMode = facingMode === 'user' ? 'environment' : 'user';
+      if (cameraStream) {
+        stopCamera();
+        await startCamera();
+      }
+    }
+
+    function startFaceDetectionLoop() {
+      const v = document.getElementById('cameraVideo');
+      const c = document.getElementById('overlayCanvas');
+      scanInterval = setInterval(async function () {
+        if (!cameraStream || !modelsLoaded || v.readyState !== 4) return;
+        const enrolled = appState.students.filter(function (s) {
+          return Array.isArray(s.descriptor) && s.descriptor.length === 128;
+        });
+        const ds = { width: v.clientWidth, height: v.clientHeight };
+        faceapi.matchDimensions(c, ds);
+        const dets = await faceapi
+          .detectAllFaces(v, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 }))
+          .withFaceLandmarks()
+          .withFaceDescriptors();
+        const res = faceapi.resizeResults(dets, ds);
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, c.width, c.height);
+        if (!res.length) return;
+
+        let matcher = null;
+        if (enrolled.length) {
+          const labeled = enrolled.map(function (s) {
+            return new faceapi.LabeledFaceDescriptors(s.id, [new Float32Array(s.descriptor)]);
+          });
+          matcher = new faceapi.FaceMatcher(labeled, 0.52);
+        }
+
+        res.forEach(function (det) {
+          const b = det.detection.box;
+          let lbl = 'Unknown';
+          let col = '#f59e0b';
+          if (matcher) {
+            const best = matcher.findBestMatch(det.descriptor);
+            if (best.label !== 'unknown') {
+              const stu = appState.students.find(function (s) { return s.id === best.label; });
+              if (stu) {
+                lbl = stu.name + ' (' + stu.roll + ')';
+                col = '#10b981';
+                handleAutoBiometricMatch(stu, 'Face AI');
+              }
+            }
+          }
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 3;
+          ctx.strokeRect(b.x, b.y, b.width, b.height);
+          ctx.fillStyle = col;
+          ctx.fillRect(b.x, Math.max(0, b.y - 24), Math.max(b.width, 130), 24);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 12px sans-serif';
+          ctx.fillText(lbl, b.x + 6, Math.max(16, b.y - 7));
+        });
+      }, 650);
+    }
+
+    function handleAutoBiometricMatch(stu, method) {
+      const now = Date.now();
+      if (lastScanTimestamps[stu.id] && now - lastScanTimestamps[stu.id] < 6000) return;
+      lastScanTimestamps[stu.id] = now;
+      const ds = document.getElementById('scanDateInput').value || getLocalDateStr();
+      markAttendanceRecord(ds, stu.id, 'P', method);
+      const b = document.getElementById('liveMatchBanner');
+      document.getElementById('liveMatchName').textContent = stu.name + ' • Roll ' + stu.roll;
+      b.classList.remove('hidden');
+      setTimeout(function () { b.classList.add('hidden'); }, 3000);
+    }
+
+    // ==================== ATTENDANCE & STUDENTS ====================
+    function markAttendanceRecord(dateStr, studentId, status, method) {
+      if (!appState.attendance[dateStr]) appState.attendance[dateStr] = {};
+      if (!status) {
+        delete appState.attendance[dateStr][studentId];
+      } else {
+        appState.attendance[dateStr][studentId] = {
+          status: status,
+          method: method || 'Manual',
+          time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        };
+      }
+      saveState();
+      const stu = appState.students.find(function (s) { return s.id === studentId; });
+      if (stu && status === 'P') {
+        playBeep();
+        showToast(stu.name + ' marked Present (' + (method || 'Manual') + ')', '✅');
+      }
+    }
+
+    function getStatusForStudent(dateStr, studentId) {
+      return (appState.attendance[dateStr] && appState.attendance[dateStr][studentId])
+        ? appState.attendance[dateStr][studentId].status
+        : '';
+    }
+
+    function openStudentModal(studentId) {
+      pendingEnrollDescriptor = null;
+      pendingEnrollPhoto = '';
+      stopEnrollCamera();
+      document.getElementById('editStudentId').value = studentId || '';
+      const photoEl = document.getElementById('modalPhotoPreview');
+      const phEl = document.getElementById('modalPhotoPlaceholder');
+
+      if (studentId) {
+        const s = appState.students.find(function (x) { return x.id === studentId; });
+        document.getElementById('modalTitle').textContent = 'Edit Student, Face & Tag';
+        document.getElementById('stuNameInput').value = s.name;
+        document.getElementById('stuRollInput').value = s.roll;
+        document.getElementById('stuClassInput').value = s.className;
+        document.getElementById('stuTagInput').value = s.tagId || '';
+        pendingEnrollDescriptor = s.descriptor || null;
+        pendingEnrollPhoto = s.photo || '';
+        document.getElementById('modalFaceStatus').textContent = s.descriptor ? 'Face ID Enrolled ✓' : 'Not Enrolled';
+        if (s.photo) {
+          photoEl.src = s.photo;
+          photoEl.classList.remove('hidden');
+          phEl.classList.add('hidden');
+        } else {
+          photoEl.classList.add('hidden');
+          phEl.classList.remove('hidden');
+        }
+      } else {
+        const nextRoll = String(101 + appState.students.length);
+        document.getElementById('modalTitle').textContent = 'Enroll New Student';
+        document.getElementById('stuNameInput').value = '';
+        document.getElementById('stuRollInput').value = nextRoll;
+        document.getElementById('stuClassInput').value = 'Class 10-A';
+        document.getElementById('stuTagInput').value = 'TAG-' + nextRoll;
+        document.getElementById('modalFaceStatus').textContent = 'Not Enrolled';
+        photoEl.classList.add('hidden');
+        phEl.classList.remove('hidden');
+      }
+      document.getElementById('studentModal').classList.remove('hidden');
+    }
+
+    function closeStudentModal() {
+      stopEnrollCamera();
+      document.getElementById('studentModal').classList.add('hidden');
+    }
+
+    async function startEnrollCamera() {
+      try {
+        enrollStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        document.getElementById('enrollVideo').srcObject = enrollStream;
+        document.getElementById('enrollCameraBox').classList.remove('hidden');
+      } catch (e) {
+        showToast('Camera permission needed', '⚠️');
+      }
+    }
+
+    function stopEnrollCamera() {
+      if (enrollStream) {
+        enrollStream.getTracks().forEach(function (t) { t.stop(); });
+        enrollStream = null;
+      }
+      document.getElementById('enrollCameraBox').classList.add('hidden');
+    }
+
+    async function captureEnrollSnapshot() {
+      const v = document.getElementById('enrollVideo');
+      const c = document.createElement('canvas');
+      c.width = v.videoWidth || 320;
+      c.height = v.videoHeight || 240;
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+      stopEnrollCamera();
+      await extractFaceFromImageSrc(c.toDataURL('image/jpeg', 0.85));
+    }
+
+    function handleEnrollPhotoUpload(e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = async function (ev) {
+        await extractFaceFromImageSrc(ev.target.result);
+      };
+      r.readAsDataURL(f);
+    }
+
+    async function extractFaceFromImageSrc(dataUrl) {
+      const photoEl = document.getElementById('modalPhotoPreview');
+      const phEl = document.getElementById('modalPhotoPlaceholder');
+      const stEl = document.getElementById('modalFaceStatus');
+      photoEl.src = dataUrl;
+      photoEl.classList.remove('hidden');
+      phEl.classList.add('hidden');
+      pendingEnrollPhoto = dataUrl;
+
+      if (!modelsLoaded) {
+        stEl.textContent = 'Photo Saved (AI offline)';
+        return;
+      }
+      stEl.textContent = 'Analyzing face...';
+      const img = new Image();
+      img.src = dataUrl;
+      await new Promise(function (r) { img.onload = r; });
+      const det = await faceapi
+        .detectSingleFace(img, new faceapi.TinyFaceDetectorOptions())
+        .withFaceLandmarks()
+        .withFaceDescriptor();
+      if (det && det.descriptor) {
+        pendingEnrollDescriptor = Array.from(det.descriptor);
+        stEl.textContent = 'Face ID Extracted ✓';
+        showToast('Face ID captured!');
+      } else {
+        pendingEnrollDescriptor = null;
+        stEl.textContent = 'No face detected — try clearer lighting';
+      }
+    }
+
+    function saveStudentRecord() {
+      const id = document.getElementById('editStudentId').value;
+      const name = document.getElementById('stuNameInput').value.trim();
+      const roll = document.getElementById('stuRollInput').value.trim();
+      const className = document.getElementById('stuClassInput').value.trim() || 'General';
+      const tagId = document.getElementById('stuTagInput').value.trim();
+      if (!name || !roll) return showToast('Name and Roll No required', '⚠️');
+
+      if (id) {
+        const idx = appState.students.findIndex(function (s) { return s.id === id; });
+        if (idx > -1) {
+          appState.students[idx] = Object.assign({}, appState.students[idx], {
+            name: name,
+            roll: roll,
+            className: className,
+            tagId: tagId,
+            photo: pendingEnrollPhoto,
+            descriptor: pendingEnrollDescriptor
+          });
+        }
+      } else {
+        appState.students.push({
+          id: 'stu_' + Date.now(),
+          name: name,
+          roll: roll,
+          className: className,
+          tagId: tagId,
+          photo: pendingEnrollPhoto,
+          descriptor: pendingEnrollDescriptor
+        });
+      }
+      closeStudentModal();
+      saveState();
+      showToast(name + ' saved!');
+    }
+
+    function deleteStudent(id) {
+      if (!confirm('Remove this student?')) return;
+      appState.students = appState.students.filter(function (s) { return s.id !== id; });
+      Object.keys(appState.attendance).forEach(function (d) {
+        delete appState.attendance[d][id];
+      });
+      saveState();
+    }
+
+    function populateClassFilters() {
+      const set = {};
+      appState.students.forEach(function (s) {
+        if (s.className) set[s.className] = true;
+      });
+      const classes = Object.keys(set).sort();
+      ['studentClassFilter', 'manualClassFilter', 'monthGridClassFilter', 'reportDailyClassFilter', 'periodClassFilter'].forEach(function (fid) {
+        const sel = document.getElementById(fid);
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = '<option value="ALL">All Classes</option>' + classes.map(function (c) {
+          return '<option value="' + c + '">' + c + '</option>';
+        }).join('');
+        if (classes.indexOf(prev) !== -1) sel.value = prev;
+      });
+    }
+
+    function renderScanDashboard() {
+      const ds = document.getElementById('scanDateInput').value || getLocalDateStr();
+      document.getElementById('todayLogDateLabel').textContent = ds;
+      let p = 0;
+      let a = 0;
+      appState.students.forEach(function (s) {
+        const st = getStatusForStudent(ds, s.id);
+        if (st === 'P' || st === 'L') p++;
+        else a++;
+      });
+      document.getElementById('scanPresentCount').textContent = p;
+      document.getElementById('scanAbsentCount').textContent = a;
+
+      const bioSel = document.getElementById('bioStudentSelect');
+      const prev = bioSel.value;
+      bioSel.innerHTML = appState.students.map(function (s) {
+        return '<option value="' + s.id + '">' + s.roll + ' — ' + s.name + ' (' + s.className + ')</option>';
+      }).join('');
+      if (prev) bioSel.value = prev;
+
+      const feed = document.getElementById('todayScanFeed');
+      const dayMap = appState.attendance[ds] || {};
+      const entries = Object.keys(dayMap).map(function (id) {
+        return { stu: appState.students.find(function (s) { return s.id === id; }), rec: dayMap[id] };
+      }).filter(function (x) { return !!x.stu; });
+
+      if (!entries.length) {
+        feed.innerHTML = '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:16px;">No attendance recorded for ' + ds + ' yet.</div>';
+        return;
+      }
+      feed.innerHTML = entries.map(function (item) {
+        const cls = item.rec.status === 'P' ? 'tag-p' : (item.rec.status === 'L' ? 'tag-l' : 'tag-a');
+        const txt = item.rec.status === 'P' ? 'PRESENT' : (item.rec.status === 'L' ? 'LATE' : 'ABSENT');
+        return '<div class="list-item"><div><div style="font-size:12px;font-weight:800;">' + item.stu.name + ' (#' + item.stu.roll + ')</div><div style="font-size:10px;color:#64748b;">' + item.rec.method + ' • ' + (item.rec.time || '') + '</div></div><span class="tag ' + cls + '">' + txt + '</span></div>';
+      }).join('');
+    }
+
+    function renderStudentsList() {
+      const q = (document.getElementById('studentSearchInput').value || '').toLowerCase();
+      const cls = document.getElementById('studentClassFilter').value;
+      const c = document.getElementById('studentsListContainer');
+      const list = appState.students.filter(function (s) {
+        return (cls === 'ALL' || s.className === cls) &&
+          (s.name.toLowerCase().indexOf(q) !== -1 ||
+           s.roll.toLowerCase().indexOf(q) !== -1 ||
+           (s.tagId || '').toLowerCase().indexOf(q) !== -1);
+      });
+      if (!list.length) {
+        c.innerHTML = '<div class="card" style="text-align:center;font-size:12px;color:#94a3b8;">No students found.</div>';
+        return;
+      }
+      c.innerHTML = list.map(function (s) {
+        const av = s.photo
+          ? '<img src="' + s.photo + '" class="avatar" />'
+          : '<div class="avatar">' + s.name.slice(0, 2).toUpperCase() + '</div>';
+        const tagBadge = s.tagId ? '<span class="tag tag-c" style="margin-top:4px;display:inline-block;">📡 ' + s.tagId + '</span>' : '';
+        return '<div class="card row-between" style="padding:12px;"><div style="display:flex;align-items:center;gap:10px;">' + av +
+          '<div><div style="font-size:14px;font-weight:800;">' + s.name + '</div><div style="font-size:11px;color:#64748b;font-weight:600;">Roll ' + s.roll + ' • ' + s.className + '</div>' + tagBadge + '</div></div>' +
+          '<div style="display:flex;gap:6px;"><button class="btn btn-soft btn-sm" onclick="openStudentModal(\'' + s.id + '\')">Edit</button><button class="btn btn-sm" style="background:#ffe4e6;color:#e11d48;" onclick="deleteStudent(\'' + s.id + '\')">✕</button></div></div>';
+      }).join('');
+    }
+
+    function setRegisterView(v) {
+      document.getElementById('manualDayContainer').classList.toggle('hidden', v !== 'day');
+      document.getElementById('regDayControls').classList.toggle('hidden', v !== 'day');
+      document.getElementById('manualMonthContainer').classList.toggle('hidden', v === 'day');
+      document.getElementById('regMonthControls').classList.toggle('hidden', v === 'day');
+      document.getElementById('regViewDayBtn').classList.toggle('active', v === 'day');
+      document.getElementById('regViewMonthBtn').classList.toggle('active', v !== 'day');
+      if (v === 'day') renderManualRegister();
+      else renderMonthlyGrid();
+    }
+
+    function renderManualRegister() {
+      const ds = document.getElementById('manualDateInput').value || getLocalDateStr();
+      const cls = document.getElementById('manualClassFilter').value;
+      const list = appState.students.filter(function (s) { return cls === 'ALL' || s.className === cls; });
+      document.getElementById('manualStudentRows').innerHTML = list.map(function (s) {
+        const st = getStatusForStudent(ds, s.id);
+        return '<div class="card row-between" style="padding:11px 14px;"><div><div style="font-size:13px;font-weight:800;">' + s.name + '</div><div style="font-size:11px;color:#64748b;">Roll ' + s.roll + ' • ' + s.className + '</div></div>' +
+          '<div style="display:flex;gap:6px;">' +
+          '<button class="status-btn ' + (st === 'P' ? 'p-on' : '') + '" onclick="markAttendanceRecord(\'' + ds + '\',\'' + s.id + '\',\'P\',\'Manual\')">P</button>' +
+          '<button class="status-btn ' + (st === 'A' ? 'a-on' : '') + '" onclick="markAttendanceRecord(\'' + ds + '\',\'' + s.id + '\',\'A\',\'Manual\')">A</button>' +
+          '<button class="status-btn ' + (st === 'L' ? 'l-on' : '') + '" onclick="markAttendanceRecord(\'' + ds + '\',\'' + s.id + '\',\'L\',\'Manual\')">L</button>' +
+          '</div></div>';
+      }).join('');
+    }
+
+    function bulkMarkDate(st) {
+      const ds = document.getElementById('manualDateInput').value || getLocalDateStr();
+      const cls = document.getElementById('manualClassFilter').value;
+      if (!appState.attendance[ds]) appState.attendance[ds] = {};
+      appState.students.filter(function (s) { return cls === 'ALL' || s.className === cls; }).forEach(function (s) {
+        if (!st) delete appState.attendance[ds][s.id];
+        else appState.attendance[ds][s.id] = { status: st, method: 'Bulk Manual', time: 'Manual' };
+      });
+      saveState();
+      showToast('Updated all for ' + ds);
+    }
+
+    function renderMonthlyGrid() {
+      const ym = document.getElementById('manualMonthInput').value || getLocalDateStr().slice(0, 7);
+      const cls = document.getElementById('monthGridClassFilter').value;
+      const parts = ym.split('-').map(Number);
+      const days = new Date(parts[0], parts[1], 0).getDate();
+      const list = appState.students.filter(function (s) { return cls === 'ALL' || s.className === cls; });
+
+      let h = '<thead><tr><th style="position:sticky;left:0;background:#fff;z-index:2;">Student</th>';
+      for (let d = 1; d <= days; d++) {
+        h += '<th style="text-align:center;">' + d + '</th>';
+      }
+      h += '</tr></thead><tbody>';
+
+      list.forEach(function (s) {
+        h += '<tr><td style="position:sticky;left:0;background:#fff;font-weight:800;white-space:nowrap;">' + s.roll + '. ' + s.name.split(' ')[0] + '</td>';
+        for (let d = 1; d <= days; d++) {
+          const ds = ym + '-' + String(d).padStart(2, '0');
+          const st = getStatusForStudent(ds, s.id);
+          h += '<td style="padding:2px;text-align:center;"><button class="cell-btn ' + st + '" onclick="cycleCellStatus(\'' + ds + '\',\'' + s.id + '\')">' + (st || '-') + '</button></td>';
+        }
+        h += '</tr>';
+      });
+      document.getElementById('monthlyMatrixTable').innerHTML = h + '</tbody>';
+    }
+
+    function cycleCellStatus(ds, id) {
+      const c = getStatusForStudent(ds, id);
+      const next = c === '' ? 'P' : (c === 'P' ? 'A' : (c === 'A' ? 'L' : ''));
+      markAttendanceRecord(ds, id, next, 'Month Grid');
+      renderMonthlyGrid();
+    }
+
+    function setReportSubTab(t) {
+      document.getElementById('reportDailyPanel').classList.toggle('hidden', t !== 'daily');
+      document.getElementById('reportPeriodPanel').classList.toggle('hidden', t === 'daily');
+      document.getElementById('repSubDailyBtn').classList.toggle('active', t === 'daily');
+      document.getElementById('repSubPeriodBtn').classList.toggle('active', t !== 'daily');
+      if (t === 'daily') renderDailyReport();
+      else renderPeriodReport();
+    }
+
+    function renderDailyReport() {
+      const ds = document.getElementById('reportDateInput').value || getLocalDateStr();
+      const cls = document.getElementById('reportDailyClassFilter').value;
+      const list = appState.students.filter(function (s) { return cls === 'ALL' || s.className === cls; });
+      const pres = [];
+      const abs = [];
+      list.forEach(function (s) {
+        const r = appState.attendance[ds] && appState.attendance[ds][s.id];
+        if (r && (r.status === 'P' || r.status === 'L')) pres.push({ stu: s, r: r });
+        else abs.push({ stu: s, r: r });
+      });
+      document.getElementById('repTotalStudents').textContent = list.length;
+      document.getElementById('repPresentStudents').textContent = pres.length;
+      document.getElementById('repAbsentStudents').textContent = abs.length;
+      document.getElementById('absentBadgeCount').textContent = abs.length;
+      document.getElementById('presentBadgeCount').textContent = pres.length;
+
+      document.getElementById('absentStudentsList').innerHTML = abs.length
+        ? abs.map(function (x) {
+            return '<div class="row-between" style="padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:12px;"><b>' + x.stu.roll + '. ' + x.stu.name + '</b><span style="color:#64748b;">' + x.stu.className + '</span></div>';
+          }).join('')
+        : '<div style="font-size:12px;color:#94a3b8;padding:6px 0;">None absent!</div>';
+
+      document.getElementById('presentStudentsList').innerHTML = pres.length
+        ? pres.map(function (x) {
+            return '<div class="row-between" style="padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:12px;"><b>' + x.stu.roll + '. ' + x.stu.name + '</b><span style="color:#059669;font-weight:700;">' + (x.r.status === 'L' ? 'Late' : 'Present') + '</span></div>';
+          }).join('')
+        : '<div style="font-size:12px;color:#94a3b8;padding:6px 0;">None present.</div>';
+    }
+
+    function copyAbsentWhatsApp() {
+      const ds = document.getElementById('reportDateInput').value || getLocalDateStr();
+      const cls = document.getElementById('reportDailyClassFilter').value;
+      const list = appState.students.filter(function (s) { return cls === 'ALL' || s.className === cls; });
+      const abs = list.filter(function (s) {
+        const st = getStatusForStudent(ds, s.id);
+        return st !== 'P' && st !== 'L';
+      });
+      const lines = ['*ABSENT REPORT (' + ds + ')*', 'Absent: ' + abs.length + '/' + list.length].concat(
+        abs.map(function (s, i) { return (i + 1) + '. ' + s.name + ' (Roll ' + s.roll + ')'; })
+      );
+      if (navigator.clipboard) navigator.clipboard.writeText(lines.join(NL));
+      showToast('Copied for WhatsApp!', '📲');
+    }
+
+    function applyPeriodPreset(p) {
+      const now = new Date();
+      let s = new Date(now);
+      let e = new Date(now);
+      if (p === 'month') {
+        s = new Date(now.getFullYear(), now.getMonth(), 1);
+      } else if (p === 'lastMonth') {
+        s = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        e = new Date(now.getFullYear(), now.getMonth(), 0);
+      } else if (p === 'quarter') {
+        s.setDate(now.getDate() - 90);
+      } else if (p === 'year') {
+        s = new Date(now.getFullYear(), 0, 1);
+      }
+      document.getElementById('periodStartInput').value = getLocalDateStr(s);
+      document.getElementById('periodEndInput').value = getLocalDateStr(e);
+      renderPeriodReport();
+    }
+
+    function computePeriodStats() {
+      const start = document.getElementById('periodStartInput').value;
+      const end = document.getElementById('periodEndInput').value;
+      const cls = document.getElementById('periodClassFilter').value;
+      const list = appState.students.filter(function (s) { return cls === 'ALL' || s.className === cls; });
+      const dates = Object.keys(appState.attendance).filter(function (d) {
+        return (!start || d >= start) && (!end || d <= end) && Object.keys(appState.attendance[d] || {}).length > 0;
+      });
+      const rows = list.map(function (s) {
+        let p = 0;
+        let a = 0;
+        dates.forEach(function (d) {
+          const st = getStatusForStudent(d, s.id);
+          if (st === 'P' || st === 'L') p++;
+          else if (st === 'A') a++;
+        });
+        const tot = p + a;
+        return Object.assign({}, s, { present: p, absent: a, pct: tot > 0 ? Math.round((p / tot) * 100) : 0 });
+      });
+      return { dates: dates, rows: rows, start: start, end: end };
+    }
+
+    function renderPeriodReport() {
+      const res = computePeriodStats();
+      document.getElementById('periodWorkingDaysLabel').textContent = res.dates.length + ' Recorded Days';
+      document.getElementById('periodSummaryBody').innerHTML = res.rows.map(function (r) {
+        return '<tr><td><b>' + r.name + '</b><div style="font-size:10px;color:#64748b;">Roll ' + r.roll + '</div></td>' +
+          '<td style="text-align:center;font-weight:800;color:#059669;">' + r.present + '</td>' +
+          '<td style="text-align:center;font-weight:800;color:#e11d48;">' + r.absent + '</td>' +
+          '<td style="text-align:right;font-weight:800;">' + r.pct + '%</td></tr>';
+      }).join('');
+    }
+
+    function exportPeriodCSV() {
+      const res = computePeriodStats();
+      const lines = [['Roll', 'Name', 'Class', 'From', 'To', 'Present', 'Absent', '%'].join(',')].concat(
+        res.rows.map(function (r) {
+          return [r.roll, '"' + r.name + '"', '"' + r.className + '"', res.start, res.end, r.present, r.absent, r.pct + '%'].join(',');
+        })
+      );
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([lines.join(NL)], { type: 'text/csv' }));
+      a.download = 'Attendance_' + res.start + '_to_' + res.end + '.csv';
+      a.click();
+    }
+
+    function exportBackupJSON() {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' }));
+      a.download = 'SmartAttend_Backup_' + getLocalDateStr() + '.json';
+      a.click();
+    }
+
+    function importBackupJSON(e) {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = function (ev) {
+        try {
+          const p = JSON.parse(ev.target.result);
+          if (Array.isArray(p.students)) {
+            appState = p;
+            saveState();
+            showToast('Backup restored!');
+          }
+        } catch (err) {
+          showToast('Invalid JSON file', '❌');
+        }
+      };
+      r.readAsText(f);
+    }
+
+    function switchTab(t) {
+      ['scan', 'students', 'register', 'reports'].forEach(function (x) {
+        document.getElementById('tab-' + x).classList.toggle('hidden', x !== t);
+        document.getElementById('nav-' + x).classList.toggle('active', x === t);
+      });
+      if (t !== 'scan') {
+        stopCamera();
+        stopNfcReader();
+      }
+      refreshAllViews();
+    }
+
+    function refreshAllViews() {
+      populateClassFilters();
+      renderScanDashboard();
+      renderStudentsList();
+      renderManualRegister();
+      renderMonthlyGrid();
+      renderDailyReport();
+      renderPeriodReport();
+    }
+
+    window.addEventListener('DOMContentLoaded', function () {
+      const today = getLocalDateStr();
+      ['scanDateInput', 'manualDateInput', 'reportDateInput'].forEach(function (id) {
+        document.getElementById(id).value = today;
+      });
+      document.getElementById('manualMonthInput').value = today.slice(0, 7);
+      loadState();
+      applyPeriodPreset('year');
+      refreshAllViews();
+      loadFaceModels();
+    });
+  </script>
+</body>
+</html>
