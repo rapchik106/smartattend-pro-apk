@@ -1,0 +1,13 @@
+{
+  "appId": "com.smartattend.biometric",
+  "appName": "SmartAttend Pro",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "BiometricAuth": {
+      "allowDeviceCredentials": true
+    }
+  }
+}
