@@ -1,1 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>SmartAttend Pro — Native Biometric & Face Attendance</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    @keyframes scanLine {
+      0% { top: 8%; opacity: 0.2; }
+      50% { top: 88%; opacity: 1; }
+      100% { top: 8%; opacity: 0.2; }
+    }
+    .scanner-beam {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #818cf8, transparent);
+      box-shadow: 0 0 14px #38bdf8;
+      animation: scanLine 2.4s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="pb-24">
 
+  <header class="sticky top-0 z-30 bg-slate-900 text-white px-4 pt-4 pb-3 shadow-lg">
+    <div class="max-w-3xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-md">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-base font-extrabold tracking-tight leading-tight">SmartAttend Pro</h1>
+            <span id="nativeBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">APK READY</span>
+          </div>
+          <p class="text-[11px] text-slate-400 font-medium">Biometric & Face Attendance</p>
+        </div>
+      </div>
+      <span id="aiStatusBadge" class="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">AI Loading...</span>
+    </div>
+  </header>
+
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden max-w-sm w-[92%] bg-slate-900/95 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 text-sm font-semibold flex items-center gap-3">
+    <span id="toastIcon" class="text-lg">✅</span>
+    <span id="toastMsg" class="flex-1">Marked Present</span>
+  </div>
+
+  <main class="max-w-3xl mx-auto px-3.5 pt-4 space-y-4">
+    <section id="tab-scan" class="space-y-4">
+      <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Attendance Date</p>
+          <input type="date" id="scanDateInput" class="mt-0.5 text-sm font-bold text-slate-800 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200" />
+        </div>
+        <div class="flex gap-2 text-center">
+          <div class="bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl">
+            <p class="text-[10px] font-bold text-emerald-600 uppercase">Present</p>
+            <p id="scanPresentCount" class="text-lg font-extrabold text-emerald-700 leading-tight">0</p>
+          </div>
+          <div class="bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl">
+            <p class="text-[10px] font-bold text-rose-600 uppercase">Absent</p>
+            <p id="scanAbsentCount" class="text-lg font-extrabold text-rose-700 leading-tight">0</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 bg-slate-200/80 p-1 rounded-2xl">
+        <button id="modeFaceBtn" onclick="setScanMode('face')" class="py-2.5 rounded-xl text-xs font-extrabold bg-white text-indigo-600 shadow-sm transition">📸 AI Face Recognition</button>
+        <button id="modeBioBtn" onclick="setScanMode('biometric')" class="py-2.5 rounded-xl text-xs font-extrabold text-slate-600 transition">👆 Phone Fingerprint / Bio</button>
+      </div>
+
+      <div id="faceScanPanel" class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200/80 space-y-3.5">
+        <div class="relative w-full aspect-[4/3] max-h-80 bg-slate-950 rounded-2xl overflow-hidden flex items-center justify-center">
+          <video id="cameraVideo" autoplay muted playsinline class="w-full h-full object-cover hidden"></video>
+          <canvas id="overlayCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+          <div id="scannerBeam" class="scanner-beam hidden"></div>
+          <div id="cameraPlaceholder" class="text-center p-6 space-y-3">
+            <p class="text-white text-sm font-bold">Camera Ready for Face Attendance</p>
+            <p class="text-slate-400 text-xs max-w-xs mx-auto">Point phone camera at student's face to verify against enrolled Face ID and mark Present automatically.</p>
+          </div>
+          <div id="liveMatchBanner" class="hidden absolute bottom-3 left-3 right-3 bg-emerald-600/95 text-white px-3.5 py-2.5 rounded-xl shadow-lg flex items-center justify-between">
+            <div>
+              <p class="text-[10px] uppercase font-bold text-emerald-200">Face Verified</p>
+              <p id="liveMatchName" class="text-sm font-extrabold">Student Name</p>
+            </div>
+            <span class="bg-white text-emerald-700 text-xs font-extrabold px-2.5 py-1 rounded-lg">PRESENT ✓</span>
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button id="toggleCameraBtn" onclick="toggleCamera()" class="flex-1 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-md">Start Face Scanner</button>
+          <button onclick="switchCameraFacing()" class="px-3.5 py-3 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200">🔄 Flip</button>
+        </div>
+      </div>
+
+      <div id="bioScanPanel" class="hidden bg-white rounded-3xl p-5 shadow-sm border border-slate-200/80 space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Native Android Biometric Sensor</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Select student and authenticate via your phone's Fingerprint or Face Unlock sensor.</p>
+          </div>
+          <span id="bioSensorCapability" class="text-[10px] font-bold px-2 py-1 rounded-lg bg-indigo-50 text-indigo-600">Checking...</span>
+        </div>
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-slate-600">Select Student</label>
+          <select id="bioStudentSelect" class="w-full p-3 rounded-xl bg-slate-50 border border-slate-200 text-sm font-bold text-slate-800"></select>
+        </div>
+        <button onclick="triggerPhoneBiometricAttendance()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-indigo-600 to-cyan-600 text-white font-extrabold text-sm shadow-lg flex items-center justify-center gap-2.5">
+          👆 Scan Phone Fingerprint / Face to Mark Present
+        </button>
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-bold text-slate-700">Teacher Security PIN (Backup)</p>
+            <p class="text-[11px] text-slate-500">Default PIN: <span class="font-mono font-bold">1234</span></p>
+          </div>
+          <button onclick="changeTeacherPin()" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg">Change PIN</button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm font-extrabold text-slate-800">Today's Biometric Log</h3>
+          <span id="todayLogDateLabel" class="text-xs font-semibold text-slate-400"></span>
+        </div>
+        <div id="todayScanFeed" class="space-y-2 max-h-60 overflow-y-auto"></div>
+      </div>
+    </section>
+
+    <section id="tab-students" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Student Directory</h2>
+          <p class="text-xs text-slate-500">Enroll student face & fingerprint templates</p>
+        </div>
+        <button onclick="openStudentModal()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold shadow-md">+ Add Student</button>
+      </div>
+      <div class="flex gap-2">
+        <input id="studentSearchInput" oninput="renderStudentsList()" type="text" placeholder="Search name, roll no, or class..." class="flex-1 bg-white border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium" />
+        <select id="studentClassFilter" onchange="renderStudentsList()" class="bg-white border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-bold text-slate-700"><option value="ALL">All Classes</option></select>
+      </div>
+      <div id="studentsListContainer" class="space-y-2.5"></div>
+    </section>
+
+    <section id="tab-register" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Manual & Past Attendance</h2>
+            <p class="text-xs text-slate-500">Fill or edit attendance for any past day, month, or year</p>
+          </div>
+          <div class="flex bg-slate-100 p-1 rounded-xl">
+            <button id="regViewDayBtn" onclick="setRegisterView('day')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-white text-indigo-600 shadow-sm">Daily</button>
+            <button id="regViewMonthBtn" onclick="setRegisterView('month')" class="px-3 py-1.5 rounded-lg text-xs font-extrabold text-slate-600">Month Grid</button>
+          </div>
+        </div>
+        <div id="regDayControls" class="grid grid-cols-2 gap-2 pt-1">
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-400">Select Any Date</label>
+            <input type="date" id="manualDateInput" onchange="renderManualRegister()" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800" />
+          </div>
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-400">Filter Class</label>
+            <select id="manualClassFilter" onchange="renderManualRegister()" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800"><option value="ALL">All Classes</option></select>
+          </div>
+        </div>
+        <div id="regMonthControls" class="hidden grid grid-cols-2 gap-2 pt-1">
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-400">Select Month & Year</label>
+            <input type="month" id="manualMonthInput" onchange="renderMonthlyGrid()" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800" />
+          </div>
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-400">Filter Class</label>
+            <select id="monthGridClassFilter" onchange="renderMonthlyGrid()" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800"><option value="ALL">All Classes</option></select>
+          </div>
+        </div>
+      </div>
+      <div id="manualDayContainer" class="space-y-3">
+        <div class="flex gap-2">
+          <button onclick="bulkMarkDate('P')" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shadow-sm">✓ Mark All Present</button>
+          <button onclick="bulkMarkDate('A')" class="flex-1 py-2 rounded-xl bg-rose-600 text-white text-xs font-extrabold shadow-sm">✕ Mark All Absent</button>
+          <button onclick="bulkMarkDate('')" class="px-3 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-extrabold">Clear</button>
+        </div>
+        <div id="manualStudentRows" class="space-y-2"></div>
+      </div>
+      <div id="manualMonthContainer" class="hidden bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 space-y-2">
+        <p class="text-[11px] text-slate-500 font-medium">Tap any day cell to cycle: P → A → L → -</p>
+        <div class="overflow-x-auto pb-2"><table id="monthlyMatrixTable" class="w-full text-left border-collapse text-xs"></table></div>
+      </div>
+    </section>
+
+    <section id="tab-reports" class="hidden space-y-4">
+      <div class="grid grid-cols-2 bg-slate-200/80 p-1 rounded-2xl">
+        <button id="repSubDailyBtn" onclick="setReportSubTab('daily')" class="py-2 rounded-xl text-xs font-extrabold bg-white text-indigo-600 shadow-sm">📋 Daily Present / Absent</button>
+        <button id="repSubPeriodBtn" onclick="setReportSubTab('period')" class="py-2 rounded-xl text-xs font-extrabold text-slate-600">📊 Annual / Period Total</button>
+      </div>
+
+      <div id="reportDailyPanel" class="space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <label class="text-[10px] font-bold uppercase text-slate-400 block">Report Date</label>
+            <input type="date" id="reportDateInput" onchange="renderDailyReport()" class="mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-800" />
+          </div>
+          <select id="reportDailyClassFilter" onchange="renderDailyReport()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800"><option value="ALL">All Classes</option></select>
+          <button onclick="copyAbsentWhatsApp()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold shadow-sm">📲 Copy Absent List</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2.5 text-center">
+          <div class="bg-white p-3 rounded-2xl border border-slate-200/80 shadow-sm"><p class="text-[10px] font-bold uppercase text-slate-400">Total</p><p id="repTotalStudents" class="text-xl font-extrabold text-slate-800">0</p></div>
+          <div class="bg-emerald-50 p-3 rounded-2xl border border-emerald-200"><p class="text-[10px] font-bold uppercase text-emerald-600">Present</p><p id="repPresentStudents" class="text-xl font-extrabold text-emerald-700">0</p></div>
+          <div class="bg-rose-50 p-3 rounded-2xl border border-rose-200"><p class="text-[10px] font-bold uppercase text-rose-600">Absent</p><p id="repAbsentStudents" class="text-xl font-extrabold text-rose-700">0</p></div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-rose-200/80 space-y-2.5">
+          <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold text-rose-700">✕ Absent Students</h3><span id="absentBadgeCount" class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">0</span></div>
+          <div id="absentStudentsList" class="divide-y divide-slate-100"></div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-200/80 space-y-2.5">
+          <div class="flex items-center justify-between"><h3 class="text-sm font-extrabold text-emerald-700">✓ Present Students</h3><span id="presentBadgeCount" class="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">0</span></div>
+          <div id="presentStudentsList" class="divide-y divide-slate-100"></div>
+        </div>
+      </div>
+
+      <div id="reportPeriodPanel" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 space-y-3">
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="applyPeriodPreset('month')" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold">This Month</button>
+            <button onclick="applyPeriodPreset('lastMonth')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Last Month</button>
+            <button onclick="applyPeriodPreset('quarter')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Last 90 Days</button>
+            <button onclick="applyPeriodPreset('year')" class="px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">Full Year</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="text-[10px] font-bold uppercase text-slate-400">From Date</label><input type="date" id="periodStartInput" onchange="renderPeriodReport()" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold" /></div>
+            <div><label class="text-[10px] font-bold uppercase text-slate-400">To Date</label><input type="date" id="periodEndInput" onchange="renderPeriodReport()" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-bold" /></div>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <select id="periodClassFilter" onchange="renderPeriodReport()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800"><option value="ALL">All Classes</option></select>
+            <button onclick="exportPeriodCSV()" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold shadow-sm">⬇ Export CSV</button>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 overflow-x-auto">
+          <div class="flex items-center justify-between mb-3"><h3 class="text-sm font-extrabold text-slate-800">Cumulative Attendance Summary</h3><span id="periodWorkingDaysLabel" class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-lg">0 Days</span></div>
+          <table class="w-full text-left border-collapse text-xs">
+            <thead><tr class="border-b border-slate-200 text-[10px] uppercase text-slate-400"><th class="py-2 pr-2">Roll / Name</th><th class="py-2 px-1.5 text-center">Present</th><th class="py-2 px-1.5 text-center">Absent</th><th class="py-2 pl-2 text-right">%</th></tr></thead>
+            <tbody id="periodSummaryBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2">
+        <div><p class="text-xs font-extrabold text-slate-800">Backup & Restore Data</p><p class="text-[11px] text-slate-500">Save or transfer student & attendance records</p></div>
+        <div class="flex gap-2">
+          <button onclick="exportBackupJSON()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold">Backup</button>
+          <label class="px-3 py-2 rounded-xl bg-indigo-50 text-indigo-700 text-xs font-bold cursor-pointer">Restore<input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" /></label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="studentModal" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[92vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between"><h3 id="modalTitle" class="text-base font-extrabold text-slate-900">Enroll Student & Biometrics</h3><button onclick="closeStudentModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button></div>
+      <input type="hidden" id="editStudentId" />
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="col-span-2"><label class="text-[11px] font-bold text-slate-600">Full Name *</label><input id="stuNameInput" type="text" placeholder="e.g., Aarav Sharma" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold" /></div>
+        <div><label class="text-[11px] font-bold text-slate-600">Roll No *</label><input id="stuRollInput" type="text" placeholder="101" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold" /></div>
+      </div>
+      <div><label class="text-[11px] font-bold text-slate-600">Class / Section</label><input id="stuClassInput" type="text" placeholder="e.g., Class 10-A" class="w-full mt-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold" /></div>
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between"><span class="text-xs font-extrabold text-slate-800">1. Face ID Enrollment</span><span id="modalFaceStatus" class="text-[11px] font-bold text-amber-600">Not Enrolled</span></div>
+        <div class="flex items-center gap-3">
+          <img id="modalPhotoPreview" src="" alt="Face" class="w-16 h-16 rounded-2xl object-cover bg-slate-200 border border-slate-300 hidden" />
+          <div id="modalPhotoPlaceholder" class="w-16 h-16 rounded-2xl bg-slate-200 flex items-center justify-center text-slate-400 text-xl font-bold">👤</div>
+          <div class="flex-1 space-y-1.5">
+            <button type="button" onclick="startEnrollCamera()" class="w-full py-2 px-3 rounded-xl bg-indigo-600 text-white text-xs font-bold">📷 Capture Live Face</button>
+            <label class="block w-full py-2 px-3 rounded-xl bg-white border border-slate-200 text-slate-700 text-xs font-bold text-center cursor-pointer">🖼 Upload Face Photo<input type="file" accept="image/*" onchange="handleEnrollPhotoUpload(event)" class="hidden" /></label>
+          </div>
+        </div>
+        <div id="enrollCameraBox" class="hidden space-y-2"><video id="enrollVideo" autoplay muted playsinline class="w-full h-44 object-cover rounded-xl bg-black"></video><button type="button" onclick="captureEnrollSnapshot()" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">✓ Capture & Extract Face Vector</button></div>
+      </div>
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex items-center justify-between">
+        <div><p class="text-xs font-extrabold text-slate-800">2. Native Phone Biometric Link</p><p id="modalBioStatus" class="text-[11px] text-slate-500">Verify with phone fingerprint/face sensor</p></div>
+        <button type="button" onclick="enrollDeviceBiometricForModal()" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">👆 Link Sensor</button>
+      </div>
+      <button type="button" onclick="saveStudentRecord()" class="w-full py-3.5 rounded-2xl bg-indigo-600 text-white font-extrabold text-sm shadow-lg">Save Student Profile</button>
+    </div>
+  </div>
+
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 shadow-lg">
+    <div class="max-w-3xl mx-auto grid grid-cols-4 gap-1">
+      <button onclick="switchTab('scan')" id="nav-scan" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-indigo-600 bg-indigo-50/80 font-extrabold"><span class="text-lg leading-none">📷</span><span class="text-[10px] mt-1">Scan</span></button>
+      <button onclick="switchTab('students')" id="nav-students" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-500 font-bold"><span class="text-lg leading-none">🎓</span><span class="text-[10px] mt-1">Students</span></button>
+      <button onclick="switchTab('register')" id="nav-register" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-500 font-bold"><span class="text-lg leading-none">📅</span><span class="text-[10px] mt-1">Register</span></button>
+      <button onclick="switchTab('reports')" id="nav-reports" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-500 font-bold"><span class="text-lg leading-none">📊</span><span class="text-[10px] mt-1">Reports</span></button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'smartattend_pro_apk_v1';
+    const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/model';
+    let appState = { teacherPin: '1234', students: [], attendance: {} };
+    let modelsLoaded = false, cameraStream = null, enrollStream = null, scanInterval = null, facingMode = 'user';
+    let lastScanTimestamps = {}, pendingEnrollDescriptor = null, pendingEnrollPhoto = '', pendingBioEnrolled = false;
+
+    function getLocalDateStr(d = new Date()) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function getNativeBiometricPlugin() {
+      return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BiometricAuth) ? window.Capacitor.Plugins.BiometricAuth : null;
+    }
+    function loadState() {
+      try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) appState = JSON.parse(raw); else seedDemoData(); } catch (e) { seedDemoData(); }
+    }
+    function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); refreshAllViews(); }
+    function seedDemoData() {
+      const today = new Date();
+      appState.students = [
+        { id: 'stu_1', roll: '101', name: 'Aarav Sharma', className: 'Class 10-A', photo: '', descriptor: null, bioLinked: true },
+        { id: 'stu_2', roll: '102', name: 'Ananya Verma', className: 'Class 10-A', photo: '', descriptor: null, bioLinked: true },
+        { id: 'stu_3', roll: '103', name: 'Rohan Gupta', className: 'Class 10-A', photo: '', descriptor: null, bioLinked: false },
+        { id: 'stu_4', roll: '104', name: 'Priya Singh', className: 'Class 10-B', photo: '', descriptor: null, bioLinked: true },
+        { id: 'stu_5', roll: '105', name: 'Kabir Yadav', className: 'Class 10-B', photo: '', descriptor: null, bioLinked: false }
+      ];
+      appState.attendance = {};
+      for (let i = 1; i <= 12; i++) {
+        const d = new Date(today); d.setDate(today.getDate() - i);
+        if (d.getDay() === 0) continue;
+        const ds = getLocalDateStr(d); appState.attendance[ds] = {};
+        appState.students.forEach((s, idx) => {
+          const p = (i + idx) % 4 !== 0;
+          appState.attendance[ds][s.id] = { status: p ? 'P' : 'A', method: p ? 'Biometric' : 'Manual', time: '08:30 AM' };
+        });
+      }
+      saveState();
+    }
+    function showToast(msg, icon = '✅') {
+      const t = document.getElementById('toast'); document.getElementById('toastMsg').textContent = msg; document.getElementById('toastIcon').textContent = icon;
+      t.classList.remove('hidden'); clearTimeout(window._tt); window._tt = setTimeout(() => t.classList.add('hidden'), 3200);
+    }
+    function playBeep() {
+      try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; g.gain.value = 0.12; o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.14); } catch (e) {}
+    }
+    async function verifyWithPhoneBiometric(reasonText) {
+      const nativeBio = getNativeBiometricPlugin();
+      if (nativeBio) {
+        try {
+          const info = await nativeBio.checkBiometry();
+          if (info.isAvailable || info.deviceIsSecure) {
+            await nativeBio.authenticate({ reason: reasonText || 'Verify student biometric', title: 'Student Biometric Attendance', subtitle: 'Touch fingerprint sensor or look at camera', allowDeviceCredentials: true });
+            return { ok: true, method: 'Android Native Biometric' };
+          }
+        } catch (err) { showToast('Biometric cancelled or failed', '⚠️'); return { ok: false }; }
+      }
+      if (window.PublicKeyCredential) {
+        try {
+          if (await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()) {
+            const challenge = new Uint8Array(32); window.crypto.getRandomValues(challenge);
+            await navigator.credentials.create({ publicKey: { challenge, rp: { name: 'SmartAttend Pro' }, user: { id: new Uint8Array(16), name: 'student@smartattend', displayName: 'Student' }, pubKeyCredParams: [{ type: 'public-key', alg: -7 }], authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' }, timeout: 45000 } });
+            return { ok: true, method: 'Phone Biometric Sensor' };
+          }
+        } catch (e) {}
+      }
+      const entered = prompt(`${reasonText}
+Enter Teacher PIN (default 1234):`);
+      if (entered === appState.teacherPin) return { ok: true, method: 'Teacher PIN' };
+      if (entered !== null) showToast('Incorrect PIN', '❌');
+      return { ok: false };
+    }
+    async function checkSensorBadge() {
+      const badge = document.getElementById('bioSensorCapability'), nativeBadge = document.getElementById('nativeBadge'), nativeBio = getNativeBiometricPlugin();
+      if (nativeBio) { nativeBadge.textContent = 'NATIVE APK'; badge.textContent = 'Android Biometric Ready ✓'; }
+      else { nativeBadge.textContent = 'WEB / PWA'; badge.textContent = 'WebAuthn / PIN Ready'; }
+    }
+    async function loadFaceModels() {
+      const badge = document.getElementById('aiStatusBadge');
+      try {
+        await Promise.all([faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL), faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL), faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)]);
+        modelsLoaded = true; badge.textContent = 'Face AI Ready ✓';
+        badge.className = 'text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+      } catch (err) { badge.textContent = 'Offline Mode'; }
+    }
+    function setScanMode(mode) {
+      const fp = document.getElementById('faceScanPanel'), bp = document.getElementById('bioScanPanel'), fb = document.getElementById('modeFaceBtn'), bb = document.getElementById('modeBioBtn');
+      if (mode === 'face') { fp.classList.remove('hidden'); bp.classList.add('hidden'); fb.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-white text-indigo-600 shadow-sm transition'; bb.className = 'py-2.5 rounded-xl text-xs font-extrabold text-slate-600 transition'; }
+      else { stopCamera(); fp.classList.add('hidden'); bp.classList.remove('hidden'); bb.className = 'py-2.5 rounded-xl text-xs font-extrabold bg-white text-indigo-600 shadow-sm transition'; fb.className = 'py-2.5 rounded-xl text-xs font-extrabold text-slate-600 transition'; }
+    }
+    async function toggleCamera() { if (cameraStream) stopCamera(); else await startCamera(); }
+    async function startCamera() {
+      const v = document.getElementById('cameraVideo'), ph = document.getElementById('cameraPlaceholder'), bm = document.getElementById('scannerBeam'), btn = document.getElementById('toggleCameraBtn');
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+        v.srcObject = cameraStream; v.classList.remove('hidden'); ph.classList.add('hidden'); bm.classList.remove('hidden');
+        btn.textContent = 'Stop Face Scanner'; btn.className = 'flex-1 py-3 rounded-xl bg-rose-600 text-white font-bold text-sm shadow-md';
+        v.onloadedmetadata = () => { v.play(); startFaceDetectionLoop(); };
+      } catch (err) { showToast('Camera permission denied', '⚠️'); }
+    }
+    function stopCamera() {
+      if (scanInterval) clearInterval(scanInterval); scanInterval = null;
+      if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+      document.getElementById('cameraVideo').classList.add('hidden'); document.getElementById('cameraPlaceholder').classList.remove('hidden');
+      document.getElementById('scannerBeam').classList.add('hidden'); document.getElementById('liveMatchBanner').classList.add('hidden');
+      const btn = document.getElementById('toggleCameraBtn'); btn.textContent = 'Start Face Scanner'; btn.className = 'flex-1 py-3 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-md';
+    }
+    async function switchCameraFacing() { facingMode = facingMode === 'user' ? 'environment' : 'user'; if (cameraStream) { stopCamera(); await startCamera(); } }
+    function startFaceDetectionLoop() {
+      const v = document.getElementById('cameraVideo'), c = document.getElementById('overlayCanvas');
+      scanInterval = setInterval(async () => {
+        if (!cameraStream || !modelsLoaded || v.readyState !== 4) return;
+        const enrolled = appState.students.filter(s => Array.isArray(s.descriptor) && s.descriptor.length === 128);
+        const ds = { width: v.clientWidth, height: v.clientHeight }; faceapi.matchDimensions(c, ds);
+        const dets = await faceapi.detectAllFaces(v, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.5 })).withFaceLandmarks().withFaceDescriptors();
+        const res = faceapi.resizeResults(dets, ds), ctx = c.getContext('2d'); ctx.clearRect(0, 0, c.width, c.height);
+        if (!res.length) return;
+        let matcher = enrolled.length ? new faceapi.FaceMatcher(enrolled.map(s => new faceapi.LabeledFaceDescriptors(s.id, [new Float32Array(s.descriptor)])), 0.52) : null;
+        res.forEach(det => {
+          const b = det.detection.box; let lbl = 'Unknown', col = '#f59e0b';
+          if (matcher) {
+            const best = matcher.findBestMatch(det.descriptor);
+            if (best.label !== 'unknown') {
+              const stu = appState.students.find(s => s.id === best.label);
+              if (stu) { lbl = `${stu.name} (${stu.roll})`; col = '#10b981'; handleAutoBiometricMatch(stu, 'Face AI'); }
+            }
+          }
+          ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.strokeRect(b.x, b.y, b.width, b.height);
+          ctx.fillStyle = col; ctx.fillRect(b.x, Math.max(0, b.y - 24), Math.max(b.width, 130), 24);
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.fillText(lbl, b.x + 6, Math.max(16, b.y - 7));
+        });
+      }, 650);
+    }
+    function handleAutoBiometricMatch(stu, method) {
+      const now = Date.now(); if (lastScanTimestamps[stu.id] && now - lastScanTimestamps[stu.id] < 6000) return;
+      lastScanTimestamps[stu.id] = now;
+      markAttendanceRecord(document.getElementById('scanDateInput').value || getLocalDateStr(), stu.id, 'P', method);
+      const b = document.getElementById('liveMatchBanner'); document.getElementById('liveMatchName').textContent = `${stu.name} • Roll ${stu.roll}`;
+      b.classList.remove('hidden'); setTimeout(() => b.classList.add('hidden'), 3000);
+    }
+    async function triggerPhoneBiometricAttendance() {
+      const stu = appState.students.find(s => s.id === document.getElementById('bioStudentSelect').value);
+      if (!stu) return showToast('Add a student first', '⚠️');
+      const auth = await verifyWithPhoneBiometric(`Biometric Verification for ${stu.name}`);
+      if (auth.ok) markAttendanceRecord(document.getElementById('scanDateInput').value || getLocalDateStr(), stu.id, 'P', auth.method);
+    }
+    function changeTeacherPin() {
+      const p = prompt('Enter new 4-digit Teacher PIN:', appState.teacherPin);
+      if (p && p.trim().length >= 4) { appState.teacherPin = p.trim(); saveState(); showToast('Teacher PIN updated'); }
+    }
+    function markAttendanceRecord(dateStr, studentId, status, method = 'Manual') {
+      if (!appState.attendance[dateStr]) appState.attendance[dateStr] = {};
+      if (!status) delete appState.attendance[dateStr][studentId];
+      else appState.attendance[dateStr][studentId] = { status, method, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) };
+      saveState();
+      const stu = appState.students.find(s => s.id === studentId);
+      if (stu && status === 'P') { playBeep(); showToast(`${stu.name} marked Present (${method})`, '✅'); }
+    }
+    function getStatusForStudent(dateStr, studentId) { return appState.attendance[dateStr]?.[studentId]?.status || ''; }
+    function openStudentModal(studentId = null) {
+      pendingEnrollDescriptor = null; pendingEnrollPhoto = ''; pendingBioEnrolled = false; stopEnrollCamera();
+      document.getElementById('editStudentId').value = studentId || '';
+      const photoEl = document.getElementById('modalPhotoPreview'), phEl = document.getElementById('modalPhotoPlaceholder');
+      if (studentId) {
+        const s = appState.students.find(x => x.id === studentId);
+        document.getElementById('modalTitle').textContent = 'Edit Student & Biometrics';
+        document.getElementById('stuNameInput').value = s.name; document.getElementById('stuRollInput').value = s.roll; document.getElementById('stuClassInput').value = s.className;
+        pendingEnrollDescriptor = s.descriptor || null; pendingEnrollPhoto = s.photo || ''; pendingBioEnrolled = !!s.bioLinked;
+        document.getElementById('modalFaceStatus').textContent = s.descriptor ? 'Face ID Enrolled ✓' : 'Not Enrolled';
+        document.getElementById('modalBioStatus').textContent = s.bioLinked ? 'Sensor Linked ✓' : 'Tap to link phone sensor';
+        if (s.photo) { photoEl.src = s.photo; photoEl.classList.remove('hidden'); phEl.classList.add('hidden'); }
+        else { photoEl.classList.add('hidden'); phEl.classList.remove('hidden'); }
+      } else {
+        document.getElementById('modalTitle').textContent = 'Enroll New Student';
+        document.getElementById('stuNameInput').value = ''; document.getElementById('stuRollInput').value = String(101 + appState.students.length); document.getElementById('stuClassInput').value = 'Class 10-A';
+        document.getElementById('modalFaceStatus').textContent = 'Not Enrolled'; document.getElementById('modalBioStatus').textContent = 'Verify with phone fingerprint/face sensor';
+        photoEl.classList.add('hidden'); phEl.classList.remove('hidden');
+      }
+      document.getElementById('studentModal').classList.remove('hidden');
+    }
+    function closeStudentModal() { stopEnrollCamera(); document.getElementById('studentModal').classList.add('hidden'); }
+    async function startEnrollCamera() {
+      try { enrollStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false }); document.getElementById('enrollVideo').srcObject = enrollStream; document.getElementById('enrollCameraBox').classList.remove('hidden'); }
+      catch (e) { showToast('Camera permission needed', '⚠️'); }
+    }
+    function stopEnrollCamera() { if (enrollStream) { enrollStream.getTracks().forEach(t => t.stop()); enrollStream = null; } document.getElementById('enrollCameraBox').classList.add('hidden'); }
+    async function captureEnrollSnapshot() {
+      const v = document.getElementById('enrollVideo'), c = document.createElement('canvas'); c.width = v.videoWidth || 320; c.height = v.videoHeight || 240;
+      c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); stopEnrollCamera(); await extractFaceFromImageSrc(c.toDataURL('image/jpeg', 0.85));
+    }
+    function handleEnrollPhotoUpload(e) {
+      const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = async (ev) => await extractFaceFromImageSrc(ev.target.result); r.readAsDataURL(f);
+    }
+    async function extractFaceFromImageSrc(dataUrl) {
+      const photoEl = document.getElementById('modalPhotoPreview'), phEl = document.getElementById('modalPhotoPlaceholder'), stEl = document.getElementById('modalFaceStatus');
+      photoEl.src = dataUrl; photoEl.classList.remove('hidden'); phEl.classList.add('hidden'); pendingEnrollPhoto = dataUrl;
+      if (!modelsLoaded) { stEl.textContent = 'Photo Saved (AI loading...)'; return; }
+      stEl.textContent = 'Analyzing face...'; const img = new Image(); img.src = dataUrl; await new Promise(r => (img.onload = r));
+      const det = await faceapi.detectSingleFace(img, new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
+      if (det && det.descriptor) { pendingEnrollDescriptor = Array.from(det.descriptor); stEl.textContent = 'Face ID Extracted ✓'; showToast('Face ID captured!'); }
+      else { pendingEnrollDescriptor = null; stEl.textContent = 'No face detected — try clearer lighting'; }
+    }
+    async function enrollDeviceBiometricForModal() {
+      const auth = await verifyWithPhoneBiometric(`Enroll Biometric Sensor for ${document.getElementById('stuNameInput').value.trim() || 'Student'}`);
+      if (auth.ok) { pendingBioEnrolled = true; document.getElementById('modalBioStatus').textContent = 'Phone Sensor Linked ✓'; showToast('Device biometric linked!'); }
+    }
+    function saveStudentRecord() {
+      const id = document.getElementById('editStudentId').value, name = document.getElementById('stuNameInput').value.trim(), roll = document.getElementById('stuRollInput').value.trim(), className = document.getElementById('stuClassInput').value.trim() || 'General';
+      if (!name || !roll) return showToast('Name and Roll No required', '⚠️');
+      if (id) { const idx = appState.students.findIndex(s => s.id === id); if (idx > -1) appState.students[idx] = { ...appState.students[idx], name, roll, className, photo: pendingEnrollPhoto, descriptor: pendingEnrollDescriptor, bioLinked: pendingBioEnrolled }; }
+      else appState.students.push({ id: 'stu_' + Date.now(), name, roll, className, photo: pendingEnrollPhoto, descriptor: pendingEnrollDescriptor, bioLinked: pendingBioEnrolled });
+      closeStudentModal(); saveState(); showToast(`${name} saved!`);
+    }
+    function deleteStudent(id) {
+      if (!confirm('Remove this student?')) return;
+      appState.students = appState.students.filter(s => s.id !== id); Object.keys(appState.attendance).forEach(d => delete appState.attendance[d][id]); saveState();
+    }
+    function populateClassFilters() {
+      const classes = [...new Set(appState.students.map(s => s.className).filter(Boolean))].sort();
+      ['studentClassFilter', 'manualClassFilter', 'monthGridClassFilter', 'reportDailyClassFilter', 'periodClassFilter'].forEach(fid => {
+        const sel = document.getElementById(fid); if (!sel) return; const prev = sel.value;
+        sel.innerHTML = '<option value="ALL">All Classes</option>' + classes.map(c => `<option value="${c}">${c}</option>`).join('');
+        if (classes.includes(prev)) sel.value = prev;
+      });
+    }
+    function renderScanDashboard() {
+      const ds = document.getElementById('scanDateInput').value || getLocalDateStr(); document.getElementById('todayLogDateLabel').textContent = ds;
+      let p = 0, a = 0; appState.students.forEach(s => { const st = getStatusForStudent(ds, s.id); if (st === 'P' || st === 'L') p++; else a++; });
+      document.getElementById('scanPresentCount').textContent = p; document.getElementById('scanAbsentCount').textContent = a;
+      const bioSel = document.getElementById('bioStudentSelect'), prev = bioSel.value;
+      bioSel.innerHTML = appState.students.map(s => `<option value="${s.id}">${s.roll} — ${s.name} (${s.className})</option>`).join('');
+      if (prev) bioSel.value = prev;
+      const feed = document.getElementById('todayScanFeed'), entries = Object.entries(appState.attendance[ds] || {}).map(([id, rec]) => ({ stu: appState.students.find(s => s.id === id), rec })).filter(x => x.stu);
+      feed.innerHTML = entries.length ? entries.map(({ stu, rec }) => `<div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded-xl border border-slate-100"><div><p class="text-xs font-extrabold text-slate-800">${stu.name} (#${stu.roll})</p><p class="text-[10px] text-slate-500">${rec.method} • ${rec.time || ''}</p></div><span class="text-[11px] font-extrabold px-2.5 py-1 rounded-lg ${rec.status === 'P' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${rec.status === 'P' ? 'PRESENT' : rec.status === 'L' ? 'LATE' : 'ABSENT'}</span></div>`).join('') : `<p class="text-xs text-slate-400 text-center py-4">No attendance scanned for ${ds} yet.</p>`;
+    }
+    function renderStudentsList() {
+      const q = (document.getElementById('studentSearchInput').value || '').toLowerCase(), cls = document.getElementById('studentClassFilter').value, c = document.getElementById('studentsListContainer');
+      const list = appState.students.filter(s => (cls === 'ALL' || s.className === cls) && (s.name.toLowerCase().includes(q) || s.roll.toLowerCase().includes(q)));
+      c.innerHTML = list.length ? list.map(s => `<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-200/80 flex items-center justify-between gap-3"><div class="flex items-center gap-3">${s.photo ? `<img src="${s.photo}" class="w-12 h-12 rounded-2xl object-cover" />` : `<div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 font-extrabold flex items-center justify-center text-sm">${s.name.slice(0,2).toUpperCase()}</div>`}<div><p class="text-sm font-extrabold text-slate-900">${s.name}</p><p class="text-[11px] font-semibold text-slate-500">Roll ${s.roll} • ${s.className}</p></div></div><div class="flex gap-1.5"><button onclick="openStudentModal('${s.id}')" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Edit</button><button onclick="deleteStudent('${s.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-50 text-rose-600 text-xs font-bold">✕</button></div></div>`).join('') : `<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400">No students found.</div>`;
+    }
+    function setRegisterView(v) {
+      document.getElementById('manualDayContainer').classList.toggle('hidden', v !== 'day'); document.getElementById('regDayControls').classList.toggle('hidden', v !== 'day');
+      document.getElementById('manualMonthContainer').classList.toggle('hidden', v === 'day'); document.getElementById('regMonthControls').classList.toggle('hidden', v === 'day');
+      if (v === 'day') renderManualRegister(); else renderMonthlyGrid();
+    }
+    function renderManualRegister() {
+      const ds = document.getElementById('manualDateInput').value || getLocalDateStr(), cls = document.getElementById('manualClassFilter').value;
+      const list = appState.students.filter(s => cls === 'ALL' || s.className === cls);
+      document.getElementById('manualStudentRows').innerHTML = list.map(s => { const st = getStatusForStudent(ds, s.id); return `<div class="bg-white rounded-2xl p-3 shadow-sm border border-slate-200/80 flex items-center justify-between gap-2"><div><p class="text-xs font-extrabold text-slate-800">${s.name}</p><p class="text-[10px] font-semibold text-slate-400">Roll ${s.roll} • ${s.className}</p></div><div class="flex gap-1.5"><button onclick="markAttendanceRecord('${ds}','${s.id}','P','Manual')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${st==='P'?'bg-emerald-600 text-white':'bg-slate-100 text-slate-600'}">P</button><button onclick="markAttendanceRecord('${ds}','${s.id}','A','Manual')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${st==='A'?'bg-rose-600 text-white':'bg-slate-100 text-slate-600'}">A</button><button onclick="markAttendanceRecord('${ds}','${s.id}','L','Manual')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${st==='L'?'bg-amber-500 text-white':'bg-slate-100 text-slate-600'}">L</button></div></div>`; }).join('');
+    }
+    function bulkMarkDate(st) {
+      const ds = document.getElementById('manualDateInput').value || getLocalDateStr(), cls = document.getElementById('manualClassFilter').value;
+      if (!appState.attendance[ds]) appState.attendance[ds] = {};
+      appState.students.filter(s => cls === 'ALL' || s.className === cls).forEach(s => { if (!st) delete appState.attendance[ds][s.id]; else appState.attendance[ds][s.id] = { status: st, method: 'Bulk Manual', time: 'Manual' }; });
+      saveState(); showToast(`Updated all for ${ds}`);
+    }
+    function renderMonthlyGrid() {
+      const ym = document.getElementById('manualMonthInput').value || getLocalDateStr().slice(0, 7), cls = document.getElementById('monthGridClassFilter').value;
+      const [y, m] = ym.split('-').map(Number), days = new Date(y, m, 0).getDate(), list = appState.students.filter(s => cls === 'ALL' || s.className === cls);
+      let h = `<thead><tr class="border-b border-slate-200 text-[10px] text-slate-500"><th class="py-2 pr-2 sticky left-0 bg-white">Student</th>`;
+      for (let d = 1; d <= days; d++) h += `<th class="py-2 px-1 text-center">${d}</th>`; h += `</tr></thead><tbody class="divide-y divide-slate-100">`;
+      list.forEach(s => { h += `<tr><td class="py-2 pr-2 font-bold sticky left-0 bg-white whitespace-nowrap">${s.roll}. ${s.name.split(' ')[0]}</td>`; for (let d = 1; d <= days; d++) { const ds = `${ym}-${String(d).padStart(2,'0')}`, st = getStatusForStudent(ds, s.id), pc = st==='P'?'bg-emerald-500 text-white':st==='A'?'bg-rose-500 text-white':st==='L'?'bg-amber-400 text-white':'bg-slate-100 text-slate-400'; h += `<td class="p-0.5 text-center"><button onclick="cycleCellStatus('${ds}','${s.id}')" class="w-6 h-6 rounded-md text-[10px] font-extrabold ${pc}">${st||'-'}</button></td>`; } h += `</tr>`; });
+      document.getElementById('monthlyMatrixTable').innerHTML = h + `</tbody>`;
+    }
+    function cycleCellStatus(ds, id) { const c = getStatusForStudent(ds, id); markAttendanceRecord(ds, id, c===''?'P':c==='P'?'A':c==='A'?'L':'', 'Month Grid'); renderMonthlyGrid(); }
+    function setReportSubTab(t) { document.getElementById('reportDailyPanel').classList.toggle('hidden', t !== 'daily'); document.getElementById('reportPeriodPanel').classList.toggle('hidden', t === 'daily'); if (t === 'daily') renderDailyReport(); else renderPeriodReport(); }
+    function renderDailyReport() {
+      const ds = document.getElementById('reportDateInput').value || getLocalDateStr(), cls = document.getElementById('reportDailyClassFilter').value;
+      const list = appState.students.filter(s => cls === 'ALL' || s.className === cls), pres = [], abs = [];
+      list.forEach(s => { const r = appState.attendance[ds]?.[s.id]; if (r && (r.status === 'P' || r.status === 'L')) pres.push({ ...s, r }); else abs.push({ ...s, r }); });
+      document.getElementById('repTotalStudents').textContent = list.length; document.getElementById('repPresentStudents').textContent = pres.length; document.getElementById('repAbsentStudents').textContent = abs.length;
+      document.getElementById('absentBadgeCount').textContent = abs.length; document.getElementById('presentBadgeCount').textContent = pres.length;
+      document.getElementById('absentStudentsList').innerHTML = abs.length ? abs.map(s => `<div class="py-2 flex justify-between text-xs"><span class="font-bold">${s.roll}. ${s.name}</span><span class="text-slate-400">${s.className}</span></div>`).join('') : `<p class="text-xs text-slate-400 py-2">None absent!</p>`;
+      document.getElementById('presentStudentsList').innerHTML = pres.length ? pres.map(s => `<div class="py-2 flex justify-between text-xs"><span class="font-bold">${s.roll}. ${s.name}</span><span class="text-emerald-600 font-semibold">${s.r.status==='L'?'Late':'Present'}</span></div>`).join('') : `<p class="text-xs text-slate-400 py-2">None present.</p>`;
+    }
+    function copyAbsentWhatsApp() {
+      const ds = document.getElementById('reportDateInput').value || getLocalDateStr(), cls = document.getElementById('reportDailyClassFilter').value;
+      const list = appState.students.filter(s => cls === 'ALL' || s.className === cls), abs = list.filter(s => { const st = getStatusForStudent(ds, s.id); return st !== 'P' && st !== 'L'; });
+      navigator.clipboard?.writeText([`*ABSENT REPORT (${ds})*`, `Absent: ${abs.length}/${list.length}`, ...abs.map((s, i) => `${i+1}. ${s.name} (Roll ${s.roll})`)].join('
+'));
+      showToast('Copied for WhatsApp!', '📲');
+    }
+    function applyPeriodPreset(p) {
+      const now = new Date(); let s = new Date(now), e = new Date(now);
+      if (p === 'month') s = new Date(now.getFullYear(), now.getMonth(), 1);
+      else if (p === 'lastMonth') { s = new Date(now.getFullYear(), now.getMonth() - 1, 1); e = new Date(now.getFullYear(), now.getMonth(), 0); }
+      else if (p === 'quarter') s.setDate(now.getDate() - 90);
+      else if (p === 'year') s = new Date(now.getFullYear(), 0, 1);
+      document.getElementById('periodStartInput').value = getLocalDateStr(s); document.getElementById('periodEndInput').value = getLocalDateStr(e); renderPeriodReport();
+    }
+    function computePeriodStats() {
+      const start = document.getElementById('periodStartInput').value, end = document.getElementById('periodEndInput').value, cls = document.getElementById('periodClassFilter').value;
+      const list = appState.students.filter(s => cls === 'ALL' || s.className === cls);
+      const dates = Object.keys(appState.attendance).filter(d => (!start || d >= start) && (!end || d <= end) && Object.keys(appState.attendance[d] || {}).length > 0);
+      const rows = list.map(s => {
+        let p = 0, a = 0; dates.forEach(d => { const st = getStatusForStudent(d, s.id); if (st === 'P' || st === 'L') p++; else if (st === 'A') a++; });
+        const tot = p + a; return { ...s, present: p, absent: a, pct: tot > 0 ? Math.round((p / tot) * 100) : 0 };
+      });
+      return { dates, rows, start, end };
+    }
+    function renderPeriodReport() {
+      const { dates, rows } = computePeriodStats(); document.getElementById('periodWorkingDaysLabel').textContent = `${dates.length} Recorded Days`;
+      document.getElementById('periodSummaryBody').innerHTML = rows.map(r => `<tr><td class="py-2.5 pr-2"><p class="font-extrabold">${r.name}</p><p class="text-[10px] text-slate-400">Roll ${r.roll}</p></td><td class="py-2.5 text-center font-extrabold text-emerald-600">${r.present}</td><td class="py-2.5 text-center font-extrabold text-rose-600">${r.absent}</td><td class="py-2.5 text-right font-extrabold">${r.pct}%</td></tr>`).join('');
+    }
+    function exportPeriodCSV() {
+      const { rows, start, end } = computePeriodStats();
+      const csv = [['Roll','Name','Class','From','To','Present','Absent','%'].join(','), ...rows.map(r => [r.roll, `"${r.name}"`, `"${r.className}"`, start, end, r.present, r.absent, `${r.pct}%`].join(','))].join('
+');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `Attendance_${start}_to_${end}.csv`; a.click();
+    }
+    function exportBackupJSON() {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' })); a.download = `SmartAttend_Backup_${getLocalDateStr()}.json`; a.click();
+    }
+    function importBackupJSON(e) {
+      const f = e.target.files?.[0]; if (!f) return; const r = new FileReader();
+      r.onload = (ev) => { try { const p = JSON.parse(ev.target.result); if (Array.isArray(p.students)) { appState = p; saveState(); showToast('Restored!'); } } catch (err) {} }; r.readAsText(f);
+    }
+    function switchTab(t) {
+      ['scan', 'students', 'register', 'reports'].forEach(x => { document.getElementById(`tab-${x}`).classList.toggle('hidden', x !== t); document.getElementById(`nav-${x}`).className = x === t ? 'nav-btn flex flex-col items-center py-1.5 rounded-xl text-indigo-600 bg-indigo-50/80 font-extrabold' : 'nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-500 font-bold'; });
+      if (t !== 'scan') stopCamera(); refreshAllViews();
+    }
+    function refreshAllViews() { populateClassFilters(); renderScanDashboard(); renderStudentsList(); renderManualRegister(); renderMonthlyGrid(); renderDailyReport(); renderPeriodReport(); }
+    window.addEventListener('DOMContentLoaded', () => {
+      const today = getLocalDateStr();
+      ['scanDateInput', 'manualDateInput', 'reportDateInput'].forEach(id => document.getElementById(id).value = today);
+      document.getElementById('manualMonthInput').value = today.slice(0, 7);
+      loadState(); applyPeriodPreset('year'); refreshAllViews(); checkSensorBadge(); loadFaceModels();
+    });
+  </script>
+</body>
+</html>
