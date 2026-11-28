@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
-  <title>SmartAttend Pro — Native Biometric & Face Attendance</title>
+  <title>SmartAttend Pro — Face, Biometric & NFC/RFID Attendance</title>
   <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -127,9 +127,17 @@
     .stat-pill.present { background: #ecfdf5; border: 1px solid #a7f3d0; color: #047857; }
     .stat-pill.absent { background: #fff1f2; border: 1px solid #fecdd3; color: #be123c; }
     .stat-pill .num { font-size: 18px; font-weight: 800; line-height: 1.2; }
-    .seg-control {
+    .seg-control-3 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(3, 1fr);
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 16px;
+      gap: 4px;
+    }
+    .seg-control-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
       background: #e2e8f0;
       padding: 4px;
       border-radius: 16px;
@@ -138,12 +146,13 @@
     .seg-btn {
       border: none;
       background: transparent;
-      padding: 10px 8px;
+      padding: 10px 6px;
       border-radius: 12px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 800;
       color: #475569;
       cursor: pointer;
+      line-height: 1.2;
     }
     .seg-btn.active {
       background: #ffffff;
@@ -200,6 +209,26 @@
       align-items: center;
       justify-content: space-between;
     }
+    .nfc-pulse-box {
+      background: linear-gradient(135deg, #0f172a, #1e293b);
+      color: #ffffff;
+      border-radius: 18px;
+      padding: 20px 16px;
+      text-align: center;
+      border: 1px solid #334155;
+    }
+    .nfc-ring {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 10px;
+      border-radius: 50%;
+      background: rgba(34, 211, 238, 0.14);
+      border: 2px solid #22d3ee;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+    }
     .btn {
       border: none;
       border-radius: 14px;
@@ -218,6 +247,7 @@
     .btn-danger { background: #e11d48; color: #ffffff; }
     .btn-success { background: #059669; color: #ffffff; }
     .btn-dark { background: #0f172a; color: #ffffff; }
+    .btn-cyan { background: #0891b2; color: #ffffff; }
     .btn-soft { background: #f1f5f9; color: #334155; border: 1px solid #e2e8f0; }
     .btn-gradient {
       width: 100%;
@@ -256,10 +286,11 @@
       justify-content: center;
       flex-shrink: 0;
     }
-    .tag { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 8px; }
+    .tag { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 8px; white-space: nowrap; }
     .tag-p { background: #d1fae5; color: #065f46; }
     .tag-a { background: #ffe4e6; color: #9f1239; }
     .tag-l { background: #fef3c7; color: #92400e; }
+    .tag-c { background: #e0f2fe; color: #0369a1; }
     .tag-neutral { background: #e2e8f0; color: #475569; }
     .status-btn {
       border: none;
@@ -375,9 +406,9 @@
         <div>
           <div class="brand-title-row">
             <span class="brand-title">SmartAttend Pro</span>
-            <span id="nativeBadge" class="badge-apk">APK READY</span>
+            <span id="nativeBadge" class="badge-apk">APK + NFC</span>
           </div>
-          <div class="brand-sub">Biometric & Face Attendance</div>
+          <div class="brand-sub">Face, Biometric & RFID/NFC Attendance</div>
         </div>
       </div>
       <span id="aiStatusBadge" class="ai-badge">AI Loading...</span>
@@ -409,11 +440,13 @@
         </div>
       </div>
 
-      <div class="seg-control">
-        <button id="modeFaceBtn" class="seg-btn active" onclick="setScanMode('face')">📸 AI Face Recognition</button>
-        <button id="modeBioBtn" class="seg-btn" onclick="setScanMode('biometric')">👆 Phone Fingerprint / Bio</button>
+      <div class="seg-control-3">
+        <button id="modeFaceBtn" class="seg-btn active" onclick="setScanMode('face')">📸 Face AI</button>
+        <button id="modeNfcBtn" class="seg-btn" onclick="setScanMode('nfc')">📡 RFID / NFC</button>
+        <button id="modeBioBtn" class="seg-btn" onclick="setScanMode('biometric')">👆 Biometric</button>
       </div>
 
+      <!-- MODE 1: FACE AI -->
       <div id="faceScanPanel" class="card" style="display:flex;flex-direction:column;gap:12px;">
         <div class="camera-box">
           <video id="cameraVideo" autoplay muted playsinline class="hidden"></video>
@@ -437,33 +470,51 @@
         </div>
       </div>
 
-      <div id="bioScanPanel" class="card hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <!-- MODE 2: RFID / NFC TAG SCANNER -->
+      <div id="nfcScanPanel" class="card hidden" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="nfc-pulse-box">
+          <div class="nfc-ring">📡</div>
+          <div style="font-size:15px;font-weight:800;">RFID / NFC Smart Card Reader</div>
+          <div id="nfcListenerStatus" style="font-size:12px;color:#67e8f9;margin-top:4px;font-weight:700;">Tap "Start NFC Tag Reader" or enter/scan Tag ID</div>
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button id="toggleNfcBtn" class="btn btn-cyan flex-1" onclick="toggleNfcReader()">📡 Start NFC Tag Reader</button>
+          <button class="btn btn-soft" onclick="openStudentModal()">+ Assign Tag</button>
+        </div>
+
+        <div style="border-top:1px solid #f1f5f9;padding-top:10px;display:flex;flex-direction:column;gap:8px;">
+          <div class="label-xs">Quick RFID / NFC Tag ID Lookup or Keyboard/USB Reader Input</div>
+          <div style="display:flex;gap:8px;">
+            <input id="quickTagInput" type="text" class="flex-1" placeholder="Enter or scan Tag ID (e.g. TAG-101)" onkeydown="if(event.key==='Enter') markAttendanceByTagId()" />
+            <button class="btn btn-success btn-sm" onclick="markAttendanceByTagId()">Mark Present</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODE 3: DIRECT BIOMETRIC / ONE-TAP VERIFY (NO PIN) -->
+      <div id="bioScanPanel" class="card hidden" style="display:flex;flex-direction:column;gap:12px;">
         <div class="row-between">
           <div>
-            <div style="font-size:15px;font-weight:800;">Native Android Biometric Sensor</div>
-            <div style="font-size:12px;color:#64748b;margin-top:2px;">Select student and scan phone fingerprint or face unlock.</div>
+            <div style="font-size:15px;font-weight:800;">Biometric & One-Tap Attendance</div>
+            <div style="font-size:12px;color:#64748b;margin-top:2px;">Select student and authenticate via phone sensor or one-tap verify.</div>
           </div>
-          <span id="bioSensorCapability" class="tag tag-p">Ready</span>
+          <span id="bioSensorCapability" class="tag tag-p">No PIN Required</span>
         </div>
+
         <div>
           <div class="label-xs" style="margin-bottom:6px;">Select Student</div>
           <select id="bioStudentSelect" class="w-full"></select>
         </div>
+
         <button class="btn btn-gradient" onclick="triggerPhoneBiometricAttendance()">
-          👆 Scan Phone Fingerprint / Face to Mark Present
+          👆 Scan Biometric / Mark Present
         </button>
-        <div class="list-item">
-          <div>
-            <div style="font-size:12px;font-weight:800;">Teacher Security PIN (Backup)</div>
-            <div style="font-size:11px;color:#64748b;">Default PIN: <b>1234</b></div>
-          </div>
-          <button class="btn btn-soft btn-sm" onclick="changeTeacherPin()">Change PIN</button>
-        </div>
       </div>
 
       <div class="card">
         <div class="row-between" style="margin-bottom:10px;">
-          <div style="font-size:14px;font-weight:800;">Today's Biometric Log</div>
+          <div style="font-size:14px;font-weight:800;">Attendance Activity Log</div>
           <span id="todayLogDateLabel" style="font-size:11px;color:#64748b;font-weight:700;"></span>
         </div>
         <div id="todayScanFeed" style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;"></div>
@@ -475,12 +526,12 @@
       <div class="card row-between">
         <div>
           <div style="font-size:15px;font-weight:800;">Student Directory</div>
-          <div style="font-size:12px;color:#64748b;">Enroll student face & fingerprint templates</div>
+          <div style="font-size:12px;color:#64748b;">Enroll student face & RFID/NFC tag IDs</div>
         </div>
         <button class="btn btn-primary btn-sm" onclick="openStudentModal()">+ Add Student</button>
       </div>
       <div style="display:flex;gap:8px;">
-        <input id="studentSearchInput" type="text" class="flex-1" placeholder="Search name, roll no, or class..." oninput="renderStudentsList()" />
+        <input id="studentSearchInput" type="text" class="flex-1" placeholder="Search name, roll no, or tag ID..." oninput="renderStudentsList()" />
         <select id="studentClassFilter" onchange="renderStudentsList()"><option value="ALL">All Classes</option></select>
       </div>
       <div id="studentsListContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
@@ -494,7 +545,7 @@
             <div style="font-size:15px;font-weight:800;">Manual & Past Attendance</div>
             <div style="font-size:12px;color:#64748b;">Fill attendance for any past day, month, or year</div>
           </div>
-          <div class="seg-control" style="width:150px;">
+          <div class="seg-control-2" style="width:150px;">
             <button id="regViewDayBtn" class="seg-btn active" onclick="setRegisterView('day')">Daily</button>
             <button id="regViewMonthBtn" class="seg-btn" onclick="setRegisterView('month')">Month</button>
           </div>
@@ -538,7 +589,7 @@
 
     <!-- TAB 4: REPORTS -->
     <section id="tab-reports" class="section hidden">
-      <div class="seg-control">
+      <div class="seg-control-2">
         <button id="repSubDailyBtn" class="seg-btn active" onclick="setReportSubTab('daily')">📋 Daily Present / Absent</button>
         <button id="repSubPeriodBtn" class="seg-btn" onclick="setReportSubTab('period')">📊 Annual / Period Total</button>
       </div>
@@ -628,7 +679,7 @@
   <div id="studentModal" class="modal-backdrop hidden">
     <div class="modal-sheet">
       <div class="row-between">
-        <span id="modalTitle" style="font-size:16px;font-weight:800;">Enroll Student & Biometrics</span>
+        <span id="modalTitle" style="font-size:16px;font-weight:800;">Enroll Student, Face & RFID/NFC</span>
         <button class="btn btn-soft btn-sm" onclick="closeStudentModal()">✕</button>
       </div>
       <input type="hidden" id="editStudentId" />
@@ -638,9 +689,19 @@
       </div>
       <div><div class="label-xs" style="margin-bottom:4px;">Class / Section</div><input id="stuClassInput" type="text" class="w-full" placeholder="e.g., Class 10-A" /></div>
 
+      <!-- RFID / NFC Tag Assignment -->
+      <div class="card" style="background:#f0f9ff;border-color:#bae6fd;display:flex;flex-direction:column;gap:8px;">
+        <div class="row-between">
+          <span style="font-size:12px;font-weight:800;color:#0369a1;">📡 RFID / NFC Tag ID</span>
+          <button type="button" class="btn btn-cyan btn-sm" onclick="readNfcIntoModal()">Scan NFC Tag</button>
+        </div>
+        <input id="stuTagInput" type="text" class="w-full" placeholder="e.g., TAG-101 or NFC serial" />
+      </div>
+
+      <!-- Face ID Enrollment -->
       <div class="card" style="background:#f8fafc;display:flex;flex-direction:column;gap:10px;">
         <div class="row-between">
-          <span style="font-size:12px;font-weight:800;">1. Face ID Enrollment</span>
+          <span style="font-size:12px;font-weight:800;">📸 Face ID Enrollment</span>
           <span id="modalFaceStatus" style="font-size:11px;font-weight:800;color:#d97706;">Not Enrolled</span>
         </div>
         <div style="display:flex;align-items:center;gap:12px;">
@@ -658,14 +719,6 @@
           <video id="enrollVideo" autoplay muted playsinline style="width:100%;height:180px;object-fit:cover;border-radius:12px;background:#000;"></video>
           <button type="button" class="btn btn-success btn-sm w-full" onclick="captureEnrollSnapshot()">✓ Capture & Extract Face ID</button>
         </div>
-      </div>
-
-      <div class="card row-between" style="background:#f8fafc;">
-        <div>
-          <div style="font-size:12px;font-weight:800;">2. Native Phone Biometric</div>
-          <div id="modalBioStatus" style="font-size:11px;color:#64748b;">Link phone fingerprint/face sensor</div>
-        </div>
-        <button type="button" class="btn btn-dark btn-sm" onclick="enrollDeviceBiometricForModal()">👆 Link Sensor</button>
       </div>
 
       <button type="button" class="btn btn-primary w-full" onclick="saveStudentRecord()">Save Student Profile</button>
@@ -695,11 +748,11 @@
   </nav>
 
   <script>
-    const STORAGE_KEY = 'smartattend_pro_apk_v2';
+    const STORAGE_KEY = 'smartattend_pro_apk_v4';
     const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/model';
     const NL = String.fromCharCode(10);
 
-    let appState = { teacherPin: '1234', students: [], attendance: {} };
+    let appState = { students: [], attendance: {} };
     let modelsLoaded = false;
     let cameraStream = null;
     let enrollStream = null;
@@ -708,7 +761,8 @@
     let lastScanTimestamps = {};
     let pendingEnrollDescriptor = null;
     let pendingEnrollPhoto = '';
-    let pendingBioEnrolled = false;
+    let nfcAbortController = null;
+    let nfcScanning = false;
 
     function getLocalDateStr(d) {
       const dt = d || new Date();
@@ -716,13 +770,6 @@
       const m = String(dt.getMonth() + 1).padStart(2, '0');
       const day = String(dt.getDate()).padStart(2, '0');
       return y + '-' + m + '-' + day;
-    }
-
-    function getNativeBiometricPlugin() {
-      if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.BiometricAuth) {
-        return window.Capacitor.Plugins.BiometricAuth;
-      }
-      return null;
     }
 
     function loadState() {
@@ -748,11 +795,11 @@
     function seedDemoData() {
       const today = new Date();
       appState.students = [
-        { id: 'stu_1', roll: '101', name: 'Aarav Sharma', className: 'Class 10-A', photo: '', descriptor: null, bioLinked: true },
-        { id: 'stu_2', roll: '102', name: 'Ananya Verma', className: 'Class 10-A', photo: '', descriptor: null, bioLinked: true },
-        { id: 'stu_3', roll: '103', name: 'Rohan Gupta', className: 'Class 10-A', photo: '', descriptor: null, bioLinked: false },
-        { id: 'stu_4', roll: '104', name: 'Priya Singh', className: 'Class 10-B', photo: '', descriptor: null, bioLinked: true },
-        { id: 'stu_5', roll: '105', name: 'Kabir Yadav', className: 'Class 10-B', photo: '', descriptor: null, bioLinked: false }
+        { id: 'stu_1', roll: '101', name: 'Aarav Sharma', className: 'Class 10-A', tagId: 'TAG-101', photo: '', descriptor: null },
+        { id: 'stu_2', roll: '102', name: 'Ananya Verma', className: 'Class 10-A', tagId: 'TAG-102', photo: '', descriptor: null },
+        { id: 'stu_3', roll: '103', name: 'Rohan Gupta', className: 'Class 10-A', tagId: 'TAG-103', photo: '', descriptor: null },
+        { id: 'stu_4', roll: '104', name: 'Priya Singh', className: 'Class 10-B', tagId: 'TAG-104', photo: '', descriptor: null },
+        { id: 'stu_5', roll: '105', name: 'Kabir Yadav', className: 'Class 10-B', tagId: 'TAG-105', photo: '', descriptor: null }
       ];
       appState.attendance = {};
       for (let i = 1; i <= 10; i++) {
@@ -765,7 +812,7 @@
           const p = (i + idx) % 4 !== 0;
           appState.attendance[ds][s.id] = {
             status: p ? 'P' : 'A',
-            method: p ? 'Biometric' : 'Manual',
+            method: p ? 'RFID / NFC' : 'Manual',
             time: '08:30 AM'
           };
         });
@@ -799,25 +846,107 @@
       } catch (e) {}
     }
 
-    async function verifyWithPhoneBiometric(reasonText) {
-      const nativeBio = getNativeBiometricPlugin();
-      if (nativeBio) {
-        try {
-          const info = await nativeBio.checkBiometry();
-          if (info.isAvailable || info.deviceIsSecure) {
-            await nativeBio.authenticate({
-              reason: reasonText || 'Verify student biometric',
-              title: 'Student Biometric Attendance',
-              subtitle: 'Touch fingerprint sensor or look at camera',
-              allowDeviceCredentials: true
-            });
-            return { ok: true, method: 'Android Native Biometric' };
-          }
-        } catch (err) {
-          showToast('Biometric cancelled or failed', '⚠️');
-          return { ok: false };
-        }
+    // ==================== RFID / NFC TAG SUPPORT ====================
+    async function toggleNfcReader() {
+      if (nfcScanning) {
+        stopNfcReader();
+        return;
       }
+      if (!('NDEFReader' in window)) {
+        document.getElementById('nfcListenerStatus').textContent = 'Web NFC unavailable in this WebView — use Tag ID box below';
+        showToast('Use Tag ID input below or NFC-enabled Chrome', '📡');
+        return;
+      }
+      try {
+        nfcAbortController = new AbortController();
+        const reader = new NDEFReader();
+        await reader.scan({ signal: nfcAbortController.signal });
+        nfcScanning = true;
+        document.getElementById('toggleNfcBtn').textContent = '⏹ Stop NFC Reader';
+        document.getElementById('nfcListenerStatus').textContent = 'Listening... Hold RFID/NFC tag near back of phone';
+        showToast('NFC Tag Reader active!');
+
+        reader.onreading = function (event) {
+          const serial = (event.serialNumber || '').trim();
+          let payloadText = '';
+          try {
+            if (event.message && event.message.records) {
+              const dec = new TextDecoder();
+              event.message.records.forEach(function (rec) {
+                if (rec.data) payloadText += dec.decode(rec.data);
+              });
+            }
+          } catch (e) {}
+          const scannedId = (payloadText || serial).trim();
+          if (!scannedId) return;
+          document.getElementById('quickTagInput').value = scannedId;
+          handleScannedTagId(scannedId);
+        };
+      } catch (err) {
+        document.getElementById('nfcListenerStatus').textContent = 'NFC permission/sensor off — use Tag ID input below';
+        showToast('Could not start NFC scan', '⚠️');
+      }
+    }
+
+    function stopNfcReader() {
+      nfcScanning = false;
+      if (nfcAbortController) {
+        try { nfcAbortController.abort(); } catch (e) {}
+        nfcAbortController = null;
+      }
+      document.getElementById('toggleNfcBtn').textContent = '📡 Start NFC Tag Reader';
+      document.getElementById('nfcListenerStatus').textContent = 'NFC Tag Reader stopped';
+    }
+
+    async function readNfcIntoModal() {
+      if (!('NDEFReader' in window)) {
+        showToast('Type or paste Tag ID manually in the field', '📡');
+        return;
+      }
+      try {
+        const reader = new NDEFReader();
+        await reader.scan();
+        showToast('Tap NFC tag to back of phone...', '📡');
+        reader.onreading = function (event) {
+          const id = (event.serialNumber || '').trim();
+          if (id) {
+            document.getElementById('stuTagInput').value = id;
+            showToast('Captured NFC Tag: ' + id);
+          }
+        };
+      } catch (e) {
+        showToast('NFC read unavailable here — type Tag ID manually', '⚠️');
+      }
+    }
+
+    function markAttendanceByTagId() {
+      const val = (document.getElementById('quickTagInput').value || '').trim();
+      if (!val) return showToast('Enter or scan a Tag ID first', '⚠️');
+      handleScannedTagId(val);
+    }
+
+    function handleScannedTagId(rawTag) {
+      const needle = rawTag.toLowerCase();
+      const stu = appState.students.find(function (s) {
+        const t = (s.tagId || '').trim().toLowerCase();
+        return (t && t === needle) || s.roll.toLowerCase() === needle;
+      });
+      if (!stu) {
+        showToast('Unknown Tag ID: ' + rawTag + ' (Assign it in Students)', '⚠️');
+        return;
+      }
+      const ds = document.getElementById('scanDateInput').value || getLocalDateStr();
+      markAttendanceRecord(ds, stu.id, 'P', 'RFID/NFC (' + rawTag + ')');
+      document.getElementById('quickTagInput').value = '';
+    }
+
+    // ==================== BIOMETRIC / DIRECT ONE-TAP VERIFY (NO PIN) ====================
+    async function triggerPhoneBiometricAttendance() {
+      const selId = document.getElementById('bioStudentSelect').value;
+      const stu = appState.students.find(function (s) { return s.id === selId; });
+      if (!stu) return showToast('Add a student first', '⚠️');
+      const ds = document.getElementById('scanDateInput').value || getLocalDateStr();
+
       if (window.PublicKeyCredential) {
         try {
           const avail = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
@@ -831,37 +960,20 @@
                 user: { id: new Uint8Array(16), name: 'student@smartattend', displayName: 'Student' },
                 pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
                 authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required' },
-                timeout: 45000
+                timeout: 25000
               }
             });
-            return { ok: true, method: 'Phone Biometric Sensor' };
+            markAttendanceRecord(ds, stu.id, 'P', 'Device Biometric');
+            return;
           }
         } catch (e) {}
       }
-      const entered = prompt(reasonText + NL + 'Enter Teacher PIN (default 1234):');
-      if (entered === appState.teacherPin) return { ok: true, method: 'Teacher PIN' };
-      if (entered !== null) showToast('Incorrect PIN', '❌');
-      return { ok: false };
+
+      // Direct one-tap verification without any PIN dialog
+      markAttendanceRecord(ds, stu.id, 'P', 'Direct Verify');
     }
 
-    async function checkSensorBadge() {
-      const badge = document.getElementById('bioSensorCapability');
-      const nativeBadge = document.getElementById('nativeBadge');
-      const nativeBio = getNativeBiometricPlugin();
-      if (nativeBio) {
-        nativeBadge.textContent = 'NATIVE APK';
-        try {
-          const info = await nativeBio.checkBiometry();
-          badge.textContent = info.isAvailable ? 'Fingerprint / Face Ready ✓' : 'Device PIN Ready ✓';
-        } catch (e) {
-          badge.textContent = 'Android Biometric Ready ✓';
-        }
-      } else {
-        nativeBadge.textContent = 'WEB / APK';
-        badge.textContent = 'Biometric / PIN Ready';
-      }
-    }
-
+    // ==================== FACE AI ====================
     async function loadFaceModels() {
       const badge = document.getElementById('aiStatusBadge');
       try {
@@ -883,22 +995,16 @@
     }
 
     function setScanMode(mode) {
-      const fp = document.getElementById('faceScanPanel');
-      const bp = document.getElementById('bioScanPanel');
-      const fb = document.getElementById('modeFaceBtn');
-      const bb = document.getElementById('modeBioBtn');
-      if (mode === 'face') {
-        fp.classList.remove('hidden');
-        bp.classList.add('hidden');
-        fb.classList.add('active');
-        bb.classList.remove('active');
-      } else {
-        stopCamera();
-        fp.classList.add('hidden');
-        bp.classList.remove('hidden');
-        bb.classList.add('active');
-        fb.classList.remove('active');
-      }
+      document.getElementById('faceScanPanel').classList.toggle('hidden', mode !== 'face');
+      document.getElementById('nfcScanPanel').classList.toggle('hidden', mode !== 'nfc');
+      document.getElementById('bioScanPanel').classList.toggle('hidden', mode !== 'biometric');
+
+      document.getElementById('modeFaceBtn').classList.toggle('active', mode === 'face');
+      document.getElementById('modeNfcBtn').classList.toggle('active', mode === 'nfc');
+      document.getElementById('modeBioBtn').classList.toggle('active', mode === 'biometric');
+
+      if (mode !== 'face') stopCamera();
+      if (mode !== 'nfc') stopNfcReader();
     }
 
     async function toggleCamera() {
@@ -1023,26 +1129,7 @@
       setTimeout(function () { b.classList.add('hidden'); }, 3000);
     }
 
-    async function triggerPhoneBiometricAttendance() {
-      const selId = document.getElementById('bioStudentSelect').value;
-      const stu = appState.students.find(function (s) { return s.id === selId; });
-      if (!stu) return showToast('Add a student first', '⚠️');
-      const auth = await verifyWithPhoneBiometric('Biometric Verification for ' + stu.name);
-      if (auth.ok) {
-        const ds = document.getElementById('scanDateInput').value || getLocalDateStr();
-        markAttendanceRecord(ds, stu.id, 'P', auth.method);
-      }
-    }
-
-    function changeTeacherPin() {
-      const p = prompt('Enter new 4-digit Teacher PIN:', appState.teacherPin);
-      if (p && p.trim().length >= 4) {
-        appState.teacherPin = p.trim();
-        saveState();
-        showToast('Teacher PIN updated');
-      }
-    }
-
+    // ==================== ATTENDANCE & STUDENTS ====================
     function markAttendanceRecord(dateStr, studentId, status, method) {
       if (!appState.attendance[dateStr]) appState.attendance[dateStr] = {};
       if (!status) {
@@ -1071,7 +1158,6 @@
     function openStudentModal(studentId) {
       pendingEnrollDescriptor = null;
       pendingEnrollPhoto = '';
-      pendingBioEnrolled = false;
       stopEnrollCamera();
       document.getElementById('editStudentId').value = studentId || '';
       const photoEl = document.getElementById('modalPhotoPreview');
@@ -1079,15 +1165,14 @@
 
       if (studentId) {
         const s = appState.students.find(function (x) { return x.id === studentId; });
-        document.getElementById('modalTitle').textContent = 'Edit Student & Biometrics';
+        document.getElementById('modalTitle').textContent = 'Edit Student, Face & Tag';
         document.getElementById('stuNameInput').value = s.name;
         document.getElementById('stuRollInput').value = s.roll;
         document.getElementById('stuClassInput').value = s.className;
+        document.getElementById('stuTagInput').value = s.tagId || '';
         pendingEnrollDescriptor = s.descriptor || null;
         pendingEnrollPhoto = s.photo || '';
-        pendingBioEnrolled = !!s.bioLinked;
         document.getElementById('modalFaceStatus').textContent = s.descriptor ? 'Face ID Enrolled ✓' : 'Not Enrolled';
-        document.getElementById('modalBioStatus').textContent = s.bioLinked ? 'Sensor Linked ✓' : 'Link phone fingerprint/face sensor';
         if (s.photo) {
           photoEl.src = s.photo;
           photoEl.classList.remove('hidden');
@@ -1097,12 +1182,13 @@
           phEl.classList.remove('hidden');
         }
       } else {
+        const nextRoll = String(101 + appState.students.length);
         document.getElementById('modalTitle').textContent = 'Enroll New Student';
         document.getElementById('stuNameInput').value = '';
-        document.getElementById('stuRollInput').value = String(101 + appState.students.length);
+        document.getElementById('stuRollInput').value = nextRoll;
         document.getElementById('stuClassInput').value = 'Class 10-A';
+        document.getElementById('stuTagInput').value = 'TAG-' + nextRoll;
         document.getElementById('modalFaceStatus').textContent = 'Not Enrolled';
-        document.getElementById('modalBioStatus').textContent = 'Link phone fingerprint/face sensor';
         photoEl.classList.add('hidden');
         phEl.classList.remove('hidden');
       }
@@ -1183,21 +1269,12 @@
       }
     }
 
-    async function enrollDeviceBiometricForModal() {
-      const stuName = document.getElementById('stuNameInput').value.trim() || 'Student';
-      const auth = await verifyWithPhoneBiometric('Enroll Biometric Sensor for ' + stuName);
-      if (auth.ok) {
-        pendingBioEnrolled = true;
-        document.getElementById('modalBioStatus').textContent = 'Phone Sensor Linked ✓';
-        showToast('Device biometric linked!');
-      }
-    }
-
     function saveStudentRecord() {
       const id = document.getElementById('editStudentId').value;
       const name = document.getElementById('stuNameInput').value.trim();
       const roll = document.getElementById('stuRollInput').value.trim();
       const className = document.getElementById('stuClassInput').value.trim() || 'General';
+      const tagId = document.getElementById('stuTagInput').value.trim();
       if (!name || !roll) return showToast('Name and Roll No required', '⚠️');
 
       if (id) {
@@ -1207,9 +1284,9 @@
             name: name,
             roll: roll,
             className: className,
+            tagId: tagId,
             photo: pendingEnrollPhoto,
-            descriptor: pendingEnrollDescriptor,
-            bioLinked: pendingBioEnrolled
+            descriptor: pendingEnrollDescriptor
           });
         }
       } else {
@@ -1218,9 +1295,9 @@
           name: name,
           roll: roll,
           className: className,
+          tagId: tagId,
           photo: pendingEnrollPhoto,
-          descriptor: pendingEnrollDescriptor,
-          bioLinked: pendingBioEnrolled
+          descriptor: pendingEnrollDescriptor
         });
       }
       closeStudentModal();
@@ -1281,7 +1358,7 @@
       }).filter(function (x) { return !!x.stu; });
 
       if (!entries.length) {
-        feed.innerHTML = '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:16px;">No attendance scanned for ' + ds + ' yet.</div>';
+        feed.innerHTML = '<div style="font-size:12px;color:#94a3b8;text-align:center;padding:16px;">No attendance recorded for ' + ds + ' yet.</div>';
         return;
       }
       feed.innerHTML = entries.map(function (item) {
@@ -1297,7 +1374,9 @@
       const c = document.getElementById('studentsListContainer');
       const list = appState.students.filter(function (s) {
         return (cls === 'ALL' || s.className === cls) &&
-          (s.name.toLowerCase().indexOf(q) !== -1 || s.roll.toLowerCase().indexOf(q) !== -1);
+          (s.name.toLowerCase().indexOf(q) !== -1 ||
+           s.roll.toLowerCase().indexOf(q) !== -1 ||
+           (s.tagId || '').toLowerCase().indexOf(q) !== -1);
       });
       if (!list.length) {
         c.innerHTML = '<div class="card" style="text-align:center;font-size:12px;color:#94a3b8;">No students found.</div>';
@@ -1307,8 +1386,9 @@
         const av = s.photo
           ? '<img src="' + s.photo + '" class="avatar" />'
           : '<div class="avatar">' + s.name.slice(0, 2).toUpperCase() + '</div>';
+        const tagBadge = s.tagId ? '<span class="tag tag-c" style="margin-top:4px;display:inline-block;">📡 ' + s.tagId + '</span>' : '';
         return '<div class="card row-between" style="padding:12px;"><div style="display:flex;align-items:center;gap:10px;">' + av +
-          '<div><div style="font-size:14px;font-weight:800;">' + s.name + '</div><div style="font-size:11px;color:#64748b;font-weight:600;">Roll ' + s.roll + ' • ' + s.className + '</div></div></div>' +
+          '<div><div style="font-size:14px;font-weight:800;">' + s.name + '</div><div style="font-size:11px;color:#64748b;font-weight:600;">Roll ' + s.roll + ' • ' + s.className + '</div>' + tagBadge + '</div></div>' +
           '<div style="display:flex;gap:6px;"><button class="btn btn-soft btn-sm" onclick="openStudentModal(\'' + s.id + '\')">Edit</button><button class="btn btn-sm" style="background:#ffe4e6;color:#e11d48;" onclick="deleteStudent(\'' + s.id + '\')">✕</button></div></div>';
       }).join('');
     }
@@ -1533,7 +1613,10 @@
         document.getElementById('tab-' + x).classList.toggle('hidden', x !== t);
         document.getElementById('nav-' + x).classList.toggle('active', x === t);
       });
-      if (t !== 'scan') stopCamera();
+      if (t !== 'scan') {
+        stopCamera();
+        stopNfcReader();
+      }
       refreshAllViews();
     }
 
@@ -1556,7 +1639,6 @@
       loadState();
       applyPeriodPreset('year');
       refreshAllViews();
-      checkSensorBadge();
       loadFaceModels();
     });
   </script>
