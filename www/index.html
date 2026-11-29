@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
-  <title>SmartAttend Pro — Face & Manual Attendance</title>
+  <title>SmartAttend Pro — Desktop & Mobile Attendance App</title>
   <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -27,7 +27,7 @@
       box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
     }
     .header-inner {
-      max-width: 720px;
+      max-width: 1120px;
       margin: 0 auto;
       display: flex;
       align-items: center;
@@ -47,6 +47,22 @@
     }
     .brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.02em; }
     .brand-sub { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .sync-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 6px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      background: rgba(14, 165, 233, 0.16);
+      color: #7dd3fc;
+      cursor: pointer;
+    }
+    .sync-pill.connected {
+      border-color: rgba(52, 211, 153, 0.45);
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+    }
     .ai-badge {
       font-size: 10px;
       font-weight: 700;
@@ -67,9 +83,9 @@
       top: 76px;
       left: 50%;
       transform: translateX(-50%);
-      z-index: 60;
+      z-index: 80;
       width: 92%;
-      max-width: 380px;
+      max-width: 400px;
       background: rgba(15, 23, 42, 0.96);
       color: #ffffff;
       padding: 12px 16px;
@@ -82,14 +98,70 @@
       align-items: center;
       gap: 10px;
     }
-    main {
-      max-width: 720px;
+
+    /* Responsive Desktop + Mobile Shell */
+    .app-shell {
+      max-width: 1120px;
       margin: 0 auto;
       padding: 14px;
       display: flex;
       flex-direction: column;
+      gap: 16px;
+    }
+    aside.desktop-sidebar { display: none; }
+    main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
       gap: 14px;
     }
+    @media (min-width: 860px) {
+      body { padding-bottom: 28px; }
+      .app-shell {
+        flex-direction: row;
+        align-items: flex-start;
+        padding: 20px;
+        gap: 20px;
+      }
+      aside.desktop-sidebar {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        width: 230px;
+        flex-shrink: 0;
+        position: sticky;
+        top: 84px;
+        background: #ffffff;
+        padding: 12px;
+        border-radius: 20px;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      }
+      .side-btn {
+        border: none;
+        background: transparent;
+        border-radius: 12px;
+        padding: 11px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #475569;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        text-align: left;
+      }
+      .side-btn:hover { background: #f8fafc; }
+      .side-btn.active {
+        background: #eef2ff;
+        color: #4f46e5;
+        font-weight: 800;
+      }
+      nav.bottom-nav { display: none !important; }
+    }
+
     .section { display: flex; flex-direction: column; gap: 14px; }
     .card {
       background: #ffffff;
@@ -100,7 +172,7 @@
     }
     .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .label-xs { font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: #64748b; }
-    input[type="date"], input[type="month"], input[type="text"], select, textarea {
+    input[type="date"], input[type="month"], input[type="text"], input[type="url"], select, textarea {
       font-family: inherit;
       font-size: 13px;
       font-weight: 700;
@@ -111,7 +183,7 @@
       padding: 8px 12px;
       outline: none;
     }
-    textarea { font-weight: 600; line-height: 1.45; resize: vertical; }
+    textarea { font-weight: 600; line-height: 1.45; resize: vertical; user-select: text; }
     input:focus, select:focus, textarea:focus { border-color: #4f46e5; }
     .stat-pills { display: flex; gap: 8px; text-align: center; }
     .stat-pill { padding: 6px 12px; border-radius: 14px; min-width: 64px; }
@@ -146,7 +218,7 @@
       position: relative;
       width: 100%;
       aspect-ratio: 4 / 3;
-      max-height: 310px;
+      max-height: 320px;
       background: #020617;
       border-radius: 18px;
       overflow: hidden;
@@ -277,7 +349,7 @@
     .cell-btn.A { background: #f43f5e; color: #ffffff; }
     .cell-btn.L { background: #f59e0b; color: #ffffff; }
 
-    /* Bottom Navigation */
+    /* Bottom Navigation (Mobile) */
     nav.bottom-nav {
       position: fixed;
       bottom: 0;
@@ -330,7 +402,7 @@
     .modal-sheet {
       background: #ffffff;
       width: 100%;
-      max-width: 480px;
+      max-width: 500px;
       border-radius: 24px 24px 0 0;
       padding: 20px;
       max-height: 92vh;
@@ -357,228 +429,245 @@
         </div>
         <div>
           <div class="brand-title">SmartAttend Pro</div>
-          <div class="brand-sub">Face AI & Attendance Register</div>
+          <div class="brand-sub">Laptop Web & Mobile APK Attendance</div>
         </div>
       </div>
-      <span id="aiStatusBadge" class="ai-badge">AI Loading...</span>
+      <div class="header-actions">
+        <button id="cloudSyncPill" class="sync-pill" onclick="openCloudSyncModal()">☁ Cloud Sync</button>
+        <span id="aiStatusBadge" class="ai-badge">AI Loading...</span>
+      </div>
     </div>
   </header>
 
   <div id="toast" class="toast hidden">
     <span id="toastIcon">✅</span>
-    <span id="toastMsg">Marked Present</span>
+    <span id="toastMsg">Done</span>
   </div>
 
-  <main>
-    <!-- TAB 1: SCAN -->
-    <section id="tab-scan" class="section">
-      <div class="card row-between">
-        <div>
-          <div class="label-xs">Attendance Date</div>
-          <input type="date" id="scanDateInput" onchange="renderScanDashboard()" style="margin-top:4px;" />
-        </div>
-        <div class="stat-pills">
-          <div class="stat-pill present">
-            <div class="label-xs" style="color:#059669;">Present</div>
-            <div id="scanPresentCount" class="num">0</div>
-          </div>
-          <div class="stat-pill absent">
-            <div class="label-xs" style="color:#e11d48;">Absent</div>
-            <div id="scanAbsentCount" class="num">0</div>
-          </div>
-        </div>
-      </div>
+  <div class="app-shell">
+    <!-- DESKTOP LEFT SIDEBAR -->
+    <aside class="desktop-sidebar">
+      <div class="label-xs" style="padding:4px 10px 6px;">Navigation</div>
+      <button id="side-scan" class="side-btn active" onclick="switchTab('scan')">📷 Live Face Scan</button>
+      <button id="side-students" class="side-btn" onclick="switchTab('students')">🎓 Students & Import</button>
+      <button id="side-register" class="side-btn" onclick="switchTab('register')">📅 Manual Register</button>
+      <button id="side-reports" class="side-btn" onclick="switchTab('reports')">📊 Reports & Backup</button>
+      <div style="border-top:1px solid #f1f5f9;margin:6px 0;"></div>
+      <button class="side-btn" onclick="openCloudSyncModal()">☁ Laptop ↔ Phone Sync</button>
+    </aside>
 
-      <div class="card" style="display:flex;flex-direction:column;gap:12px;">
-        <div class="camera-box">
-          <video id="cameraVideo" autoplay muted playsinline class="hidden"></video>
-          <canvas id="overlayCanvas"></canvas>
-          <div id="scannerBeam" class="scanner-beam hidden"></div>
-          <div id="cameraPlaceholder" class="camera-placeholder">
-            <h3>Camera Ready for Face Attendance</h3>
-            <p>Point phone camera at student's face to verify against enrolled Face ID and mark Present automatically.</p>
+    <main>
+      <!-- TAB 1: SCAN -->
+      <section id="tab-scan" class="section">
+        <div class="card row-between">
+          <div>
+            <div class="label-xs">Attendance Date</div>
+            <input type="date" id="scanDateInput" onchange="renderScanDashboard()" style="margin-top:4px;" />
           </div>
-          <div id="liveMatchBanner" class="match-banner hidden">
-            <div>
-              <div style="font-size:10px;font-weight:800;opacity:0.85;">FACE VERIFIED</div>
-              <div id="liveMatchName" style="font-size:14px;font-weight:800;">Student Name</div>
+          <div class="stat-pills">
+            <div class="stat-pill present">
+              <div class="label-xs" style="color:#059669;">Present</div>
+              <div id="scanPresentCount" class="num">0</div>
             </div>
-            <span style="background:#fff;color:#047857;font-size:11px;font-weight:800;padding:4px 8px;border-radius:8px;">PRESENT ✓</span>
+            <div class="stat-pill absent">
+              <div class="label-xs" style="color:#e11d48;">Absent</div>
+              <div id="scanAbsentCount" class="num">0</div>
+            </div>
           </div>
         </div>
-        <div style="display:flex;gap:8px;">
-          <button id="toggleCameraBtn" class="btn btn-primary flex-1" onclick="toggleCamera()">Start Face Scanner</button>
-          <button class="btn btn-soft" onclick="switchCameraFacing()">🔄 Flip</button>
-        </div>
-      </div>
 
-      <div class="card">
-        <div class="row-between" style="margin-bottom:10px;">
-          <div style="font-size:14px;font-weight:800;">Face Attendance Log</div>
-          <span id="todayLogDateLabel" style="font-size:11px;color:#64748b;font-weight:700;"></span>
-        </div>
-        <div id="todayScanFeed" style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;"></div>
-      </div>
-    </section>
-
-    <!-- TAB 2: STUDENTS -->
-    <section id="tab-students" class="section hidden">
-      <div class="card row-between" style="flex-wrap:wrap;">
-        <div>
-          <div style="font-size:15px;font-weight:800;">Student Directory</div>
-          <div style="font-size:12px;color:#64748b;">Add single students or import from CSV / text list</div>
-        </div>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-soft btn-sm" onclick="openImportModal()">⬇ Import List</button>
-          <button class="btn btn-primary btn-sm" onclick="openStudentModal()">+ Add Student</button>
-        </div>
-      </div>
-
-      <div style="display:flex;gap:8px;">
-        <input id="studentSearchInput" type="text" class="flex-1" placeholder="Search name, roll no, or class..." oninput="renderStudentsList()" />
-        <select id="studentClassFilter" onchange="renderStudentsList()"><option value="ALL">All Classes</option></select>
-      </div>
-
-      <div id="studentsListContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
-    </section>
-
-    <!-- TAB 3: REGISTER -->
-    <section id="tab-register" class="section hidden">
-      <div class="card" style="display:flex;flex-direction:column;gap:12px;">
-        <div class="row-between">
-          <div>
-            <div style="font-size:15px;font-weight:800;">Manual & Past Attendance</div>
-            <div style="font-size:12px;color:#64748b;">Fill attendance for any past day, month, or year</div>
+        <div class="card" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="camera-box">
+            <video id="cameraVideo" autoplay muted playsinline class="hidden"></video>
+            <canvas id="overlayCanvas"></canvas>
+            <div id="scannerBeam" class="scanner-beam hidden"></div>
+            <div id="cameraPlaceholder" class="camera-placeholder">
+              <h3>Camera Ready for Face Attendance</h3>
+              <p>Point phone or laptop webcam at student's face to verify against enrolled Face ID and mark Present automatically.</p>
+            </div>
+            <div id="liveMatchBanner" class="match-banner hidden">
+              <div>
+                <div style="font-size:10px;font-weight:800;opacity:0.85;">FACE VERIFIED</div>
+                <div id="liveMatchName" style="font-size:14px;font-weight:800;">Student Name</div>
+              </div>
+              <span style="background:#fff;color:#047857;font-size:11px;font-weight:800;padding:4px 8px;border-radius:8px;">PRESENT ✓</span>
+            </div>
           </div>
-          <div class="seg-control-2" style="width:150px;">
-            <button id="regViewDayBtn" class="seg-btn active" onclick="setRegisterView('day')">Daily</button>
-            <button id="regViewMonthBtn" class="seg-btn" onclick="setRegisterView('month')">Month</button>
+          <div style="display:flex;gap:8px;">
+            <button id="toggleCameraBtn" class="btn btn-primary flex-1" onclick="toggleCamera()">Start Face Scanner</button>
+            <button class="btn btn-soft" onclick="switchCameraFacing()">🔄 Flip</button>
           </div>
         </div>
-        <div id="regDayControls" class="grid-2">
-          <div>
-            <div class="label-xs" style="margin-bottom:4px;">Select Any Date</div>
-            <input type="date" id="manualDateInput" class="w-full" onchange="renderManualRegister()" />
+
+        <div class="card">
+          <div class="row-between" style="margin-bottom:10px;">
+            <div style="font-size:14px;font-weight:800;">Attendance Activity Log</div>
+            <span id="todayLogDateLabel" style="font-size:11px;color:#64748b;font-weight:700;"></span>
           </div>
-          <div>
-            <div class="label-xs" style="margin-bottom:4px;">Filter Class</div>
-            <select id="manualClassFilter" class="w-full" onchange="renderManualRegister()"><option value="ALL">All Classes</option></select>
-          </div>
+          <div id="todayScanFeed" style="display:flex;flex-direction:column;gap:8px;max-height:240px;overflow-y:auto;"></div>
         </div>
-        <div id="regMonthControls" class="grid-2 hidden">
-          <div>
-            <div class="label-xs" style="margin-bottom:4px;">Month & Year</div>
-            <input type="month" id="manualMonthInput" class="w-full" onchange="renderMonthlyGrid()" />
-          </div>
-          <div>
-            <div class="label-xs" style="margin-bottom:4px;">Filter Class</div>
-            <select id="monthGridClassFilter" class="w-full" onchange="renderMonthlyGrid()"><option value="ALL">All Classes</option></select>
-          </div>
-        </div>
-      </div>
+      </section>
 
-      <div id="manualDayContainer" style="display:flex;flex-direction:column;gap:10px;">
-        <div style="display:flex;gap:8px;">
-          <button class="btn btn-success btn-sm flex-1" onclick="bulkMarkDate('P')">✓ All Present</button>
-          <button class="btn btn-danger btn-sm flex-1" onclick="bulkMarkDate('A')">✕ All Absent</button>
-          <button class="btn btn-soft btn-sm" onclick="bulkMarkDate('')">Clear</button>
-        </div>
-        <div id="manualStudentRows" style="display:flex;flex-direction:column;gap:8px;"></div>
-      </div>
-
-      <div id="manualMonthContainer" class="card hidden">
-        <div style="font-size:11px;color:#64748b;margin-bottom:8px;">Tap any day cell to cycle: <b>P → A → L → -</b></div>
-        <div class="table-wrap"><table id="monthlyMatrixTable"></table></div>
-      </div>
-    </section>
-
-    <!-- TAB 4: REPORTS -->
-    <section id="tab-reports" class="section hidden">
-      <div class="seg-control-2">
-        <button id="repSubDailyBtn" class="seg-btn active" onclick="setReportSubTab('daily')">📋 Daily Present / Absent</button>
-        <button id="repSubPeriodBtn" class="seg-btn" onclick="setReportSubTab('period')">📊 Annual / Period Total</button>
-      </div>
-
-      <div id="reportDailyPanel" style="display:flex;flex-direction:column;gap:12px;">
+      <!-- TAB 2: STUDENTS -->
+      <section id="tab-students" class="section hidden">
         <div class="card row-between" style="flex-wrap:wrap;">
           <div>
-            <div class="label-xs" style="margin-bottom:4px;">Report Date</div>
-            <input type="date" id="reportDateInput" onchange="renderDailyReport()" />
+            <div style="font-size:15px;font-weight:800;">Student Directory</div>
+            <div style="font-size:12px;color:#64748b;">Add single students or import from CSV / text list</div>
           </div>
-          <select id="reportDailyClassFilter" onchange="renderDailyReport()"><option value="ALL">All Classes</option></select>
-          <button class="btn btn-success btn-sm" onclick="copyAbsentWhatsApp()">📲 Copy Absent List</button>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-soft btn-sm" onclick="openImportModal()">⬇ Import List</button>
+            <button class="btn btn-primary btn-sm" onclick="openStudentModal()">+ Add Student</button>
+          </div>
         </div>
 
-        <div class="grid-3" style="text-align:center;">
-          <div class="card" style="padding:12px;"><div class="label-xs">Total</div><div id="repTotalStudents" style="font-size:20px;font-weight:800;">0</div></div>
-          <div class="card" style="padding:12px;background:#ecfdf5;border-color:#a7f3d0;"><div class="label-xs" style="color:#059669;">Present</div><div id="repPresentStudents" style="font-size:20px;font-weight:800;color:#047857;">0</div></div>
-          <div class="card" style="padding:12px;background:#fff1f2;border-color:#fecdd3;"><div class="label-xs" style="color:#e11d48;">Absent</div><div id="repAbsentStudents" style="font-size:20px;font-weight:800;color:#be123c;">0</div></div>
+        <div style="display:flex;gap:8px;">
+          <input id="studentSearchInput" type="text" class="flex-1" placeholder="Search name, roll no, or class..." oninput="renderStudentsList()" />
+          <select id="studentClassFilter" onchange="renderStudentsList()"><option value="ALL">All Classes</option></select>
         </div>
 
-        <div class="card" style="border-color:#fecdd3;">
-          <div class="row-between" style="margin-bottom:8px;">
-            <span style="font-size:14px;font-weight:800;color:#be123c;">✕ Absent Students</span>
-            <span id="absentBadgeCount" class="tag tag-a">0</span>
-          </div>
-          <div id="absentStudentsList"></div>
-        </div>
+        <div id="studentsListContainer" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </section>
 
-        <div class="card" style="border-color:#a7f3d0;">
-          <div class="row-between" style="margin-bottom:8px;">
-            <span style="font-size:14px;font-weight:800;color:#047857;">✓ Present Students</span>
-            <span id="presentBadgeCount" class="tag tag-p">0</span>
-          </div>
-          <div id="presentStudentsList"></div>
-        </div>
-      </div>
-
-      <div id="reportPeriodPanel" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
-        <div class="card" style="display:flex;flex-direction:column;gap:10px;">
-          <div style="display:flex;flex-wrap:wrap;gap:6px;">
-            <button class="btn btn-soft btn-sm" onclick="applyPeriodPreset('month')">This Month</button>
-            <button class="btn btn-soft btn-sm" onclick="applyPeriodPreset('lastMonth')">Last Month</button>
-            <button class="btn btn-soft btn-sm" onclick="applyPeriodPreset('quarter')">Last 90 Days</button>
-            <button class="btn btn-soft btn-sm" onclick="applyPeriodPreset('year')">Full Year</button>
-          </div>
-          <div class="grid-2">
-            <div><div class="label-xs" style="margin-bottom:4px;">From Date</div><input type="date" id="periodStartInput" class="w-full" onchange="renderPeriodReport()" /></div>
-            <div><div class="label-xs" style="margin-bottom:4px;">To Date</div><input type="date" id="periodEndInput" class="w-full" onchange="renderPeriodReport()" /></div>
-          </div>
+      <!-- TAB 3: REGISTER -->
+      <section id="tab-register" class="section hidden">
+        <div class="card" style="display:flex;flex-direction:column;gap:12px;">
           <div class="row-between">
-            <select id="periodClassFilter" onchange="renderPeriodReport()"><option value="ALL">All Classes</option></select>
-            <button class="btn btn-dark btn-sm" onclick="exportPeriodCSV()">⬇ Export CSV</button>
+            <div>
+              <div style="font-size:15px;font-weight:800;">Manual & Past Attendance</div>
+              <div style="font-size:12px;color:#64748b;">Fill attendance for any past day, month, or year</div>
+            </div>
+            <div class="seg-control-2" style="width:150px;">
+              <button id="regViewDayBtn" class="seg-btn active" onclick="setRegisterView('day')">Daily</button>
+              <button id="regViewMonthBtn" class="seg-btn" onclick="setRegisterView('month')">Month</button>
+            </div>
+          </div>
+          <div id="regDayControls" class="grid-2">
+            <div>
+              <div class="label-xs" style="margin-bottom:4px;">Select Any Date</div>
+              <input type="date" id="manualDateInput" class="w-full" onchange="renderManualRegister()" />
+            </div>
+            <div>
+              <div class="label-xs" style="margin-bottom:4px;">Filter Class</div>
+              <select id="manualClassFilter" class="w-full" onchange="renderManualRegister()"><option value="ALL">All Classes</option></select>
+            </div>
+          </div>
+          <div id="regMonthControls" class="grid-2 hidden">
+            <div>
+              <div class="label-xs" style="margin-bottom:4px;">Month & Year</div>
+              <input type="month" id="manualMonthInput" class="w-full" onchange="renderMonthlyGrid()" />
+            </div>
+            <div>
+              <div class="label-xs" style="margin-bottom:4px;">Filter Class</div>
+              <select id="monthGridClassFilter" class="w-full" onchange="renderMonthlyGrid()"><option value="ALL">All Classes</option></select>
+            </div>
           </div>
         </div>
 
-        <div class="card table-wrap">
-          <div class="row-between" style="margin-bottom:8px;">
-            <span style="font-size:14px;font-weight:800;">Cumulative Summary</span>
-            <span id="periodWorkingDaysLabel" class="tag tag-p">0 Days</span>
+        <div id="manualDayContainer" style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-success btn-sm flex-1" onclick="bulkMarkDate('P')">✓ All Present</button>
+            <button class="btn btn-danger btn-sm flex-1" onclick="bulkMarkDate('A')">✕ All Absent</button>
+            <button class="btn btn-soft btn-sm" onclick="bulkMarkDate('')">Clear</button>
           </div>
-          <table>
-            <thead>
-              <tr><th>Roll / Name</th><th style="text-align:center;">Present</th><th style="text-align:center;">Absent</th><th style="text-align:right;">%</th></tr>
-            </thead>
-            <tbody id="periodSummaryBody"></tbody>
-          </table>
+          <div id="manualStudentRows" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
-      </div>
 
-      <div class="card row-between">
-        <div>
-          <div style="font-size:13px;font-weight:800;">Backup & Restore</div>
-          <div style="font-size:11px;color:#64748b;">Save or restore student & attendance JSON</div>
+        <div id="manualMonthContainer" class="card hidden">
+          <div style="font-size:11px;color:#64748b;margin-bottom:8px;">Tap any day cell to cycle: <b>P → A → L → -</b></div>
+          <div class="table-wrap"><table id="monthlyMatrixTable"></table></div>
         </div>
-        <div style="display:flex;gap:6px;">
-          <button class="btn btn-soft btn-sm" onclick="exportBackupJSON()">Backup</button>
-          <label class="btn btn-primary btn-sm" style="cursor:pointer;">
-            Restore
-            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
-          </label>
+      </section>
+
+      <!-- TAB 4: REPORTS -->
+      <section id="tab-reports" class="section hidden">
+        <div class="seg-control-2">
+          <button id="repSubDailyBtn" class="seg-btn active" onclick="setReportSubTab('daily')">📋 Daily Present / Absent</button>
+          <button id="repSubPeriodBtn" class="seg-btn" onclick="setReportSubTab('period')">📊 Annual / Period Total</button>
         </div>
-      </div>
-    </section>
-  </main>
+
+        <div id="reportDailyPanel" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card row-between" style="flex-wrap:wrap;">
+            <div>
+              <div class="label-xs" style="margin-bottom:4px;">Report Date</div>
+              <input type="date" id="reportDateInput" onchange="renderDailyReport()" />
+            </div>
+            <select id="reportDailyClassFilter" onchange="renderDailyReport()"><option value="ALL">All Classes</option></select>
+            <button class="btn btn-success btn-sm" onclick="copyAbsentWhatsApp()">📲 Copy Absent List</button>
+          </div>
+
+          <div class="grid-3" style="text-align:center;">
+            <div class="card" style="padding:12px;"><div class="label-xs">Total</div><div id="repTotalStudents" style="font-size:20px;font-weight:800;">0</div></div>
+            <div class="card" style="padding:12px;background:#ecfdf5;border-color:#a7f3d0;"><div class="label-xs" style="color:#059669;">Present</div><div id="repPresentStudents" style="font-size:20px;font-weight:800;color:#047857;">0</div></div>
+            <div class="card" style="padding:12px;background:#fff1f2;border-color:#fecdd3;"><div class="label-xs" style="color:#e11d48;">Absent</div><div id="repAbsentStudents" style="font-size:20px;font-weight:800;color:#be123c;">0</div></div>
+          </div>
+
+          <div class="card" style="border-color:#fecdd3;">
+            <div class="row-between" style="margin-bottom:8px;">
+              <span style="font-size:14px;font-weight:800;color:#be123c;">✕ Absent Students</span>
+              <span id="absentBadgeCount" class="tag tag-a">0</span>
+            </div>
+            <div id="absentStudentsList"></div>
+          </div>
+
+          <div class="card" style="border-color:#a7f3d0;">
+            <div class="row-between" style="margin-bottom:8px;">
+              <span style="font-size:14px;font-weight:800;color:#047857;">✓ Present Students</span>
+              <span id="presentBadgeCount" class="tag tag-p">0</span>
+            </div>
+            <div id="presentStudentsList"></div>
+          </div>
+        </div>
+
+        <div id="reportPeriodPanel" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="card" style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button class="btn btn-soft btn-sm" onclick="applyPeriodPreset('month')">This Month</button>
+              <button class="btn btn-soft btn-sm" onclick="applyPeriodPreset('lastMonth')">Last Month</button>
+              <button class="btn btn-soft btn-sm" onclick="applyPeriodPreset('quarter')">Last 90 Days</button>
+              <button class="btn btn-soft btn-sm" onclick="applyPeriodPreset('year')">Full Year</button>
+            </div>
+            <div class="grid-2">
+              <div><div class="label-xs" style="margin-bottom:4px;">From Date</div><input type="date" id="periodStartInput" class="w-full" onchange="renderPeriodReport()" /></div>
+              <div><div class="label-xs" style="margin-bottom:4px;">To Date</div><input type="date" id="periodEndInput" class="w-full" onchange="renderPeriodReport()" /></div>
+            </div>
+            <div class="row-between">
+              <select id="periodClassFilter" onchange="renderPeriodReport()"><option value="ALL">All Classes</option></select>
+              <button class="btn btn-dark btn-sm" onclick="exportPeriodCSV()">⬇ Export CSV</button>
+            </div>
+          </div>
+
+          <div class="card table-wrap">
+            <div class="row-between" style="margin-bottom:8px;">
+              <span style="font-size:14px;font-weight:800;">Cumulative Summary</span>
+              <span id="periodWorkingDaysLabel" class="tag tag-p">0 Days</span>
+            </div>
+            <table>
+              <thead>
+                <tr><th>Roll / Name</th><th style="text-align:center;">Present</th><th style="text-align:center;">Absent</th><th style="text-align:right;">%</th></tr>
+              </thead>
+              <tbody id="periodSummaryBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card row-between" style="flex-wrap:wrap;">
+          <div>
+            <div style="font-size:13px;font-weight:800;">Backup & Restore</div>
+            <div style="font-size:11px;color:#64748b;">Save, copy, or restore student & attendance JSON</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-soft btn-sm" onclick="exportBackupJSON()">Backup JSON</button>
+            <button class="btn btn-soft btn-sm" onclick="openPasteRestoreModal()">Paste JSON</button>
+            <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+              Restore File
+              <input type="file" accept=".json,application/json,text/plain" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <!-- STUDENT ADD / EDIT MODAL -->
   <div id="studentModal" class="modal-backdrop hidden">
@@ -620,35 +709,87 @@
     </div>
   </div>
 
-  <!-- IMPORT STUDENTS MODAL (CSV OR PASTE TEXT) -->
+  <!-- IMPORT STUDENTS MODAL -->
   <div id="importModal" class="modal-backdrop hidden">
     <div class="modal-sheet">
       <div class="row-between">
         <span style="font-size:16px;font-weight:800;">Import Students</span>
         <button class="btn btn-soft btn-sm" onclick="closeImportModal()">✕</button>
       </div>
-
       <div>
         <div class="label-xs" style="margin-bottom:4px;">Default Class for Imported Names</div>
         <input id="importDefaultClass" type="text" class="w-full" value="Class 10-A" />
       </div>
-
       <div class="card" style="background:#f8fafc;display:flex;flex-direction:column;gap:8px;">
         <div class="label-xs">1. Upload CSV or TXT File (Name, Roll, Class)</div>
-        <input type="file" accept=".csv,.txt" onchange="handleStudentCsvFile(event)" />
+        <input type="file" accept=".csv,.txt,text/csv,text/plain" onchange="handleStudentCsvFile(event)" />
       </div>
-
       <div style="display:flex;flex-direction:column;gap:6px;">
         <div class="label-xs">2. Or Paste Student Names / Lines (One per line)</div>
         <textarea id="importTextArea" rows="6" placeholder="Aarav Sharma, 101, Class 10-A&#10;Ananya Verma, 102, Class 10-A&#10;Rohan Gupta"></textarea>
         <div style="font-size:11px;color:#64748b;">Supports: <b>Name</b> or <b>Name, Roll No, Class</b></div>
       </div>
-
       <button type="button" class="btn btn-success w-full" onclick="importStudentsFromText()">✓ Import Students</button>
     </div>
   </div>
 
-  <!-- BOTTOM NAVIGATION -->
+  <!-- EXPORT / BACKUP VIEWER MODAL (ANDROID WEBVIEW SAFE) -->
+  <div id="exportModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="row-between">
+        <span id="exportModalTitle" style="font-size:16px;font-weight:800;">Backup Ready</span>
+        <button class="btn btn-soft btn-sm" onclick="closeExportModal()">✕</button>
+      </div>
+      <div style="font-size:12px;color:#475569;line-height:1.45;">
+        If Android's WebView blocks direct file downloads, tap <b>Share / Save</b> (to send to WhatsApp, Google Drive, or Notes) or <b>Copy Data</b> below:
+      </div>
+      <textarea id="exportDataBox" rows="7" readonly></textarea>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-primary flex-1" onclick="shareExportedData()">📤 Share / Save</button>
+        <button type="button" class="btn btn-success flex-1" onclick="copyExportedData()">📋 Copy Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASTE RESTORE JSON MODAL -->
+  <div id="pasteRestoreModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="row-between">
+        <span style="font-size:16px;font-weight:800;">Restore from Pasted JSON</span>
+        <button class="btn btn-soft btn-sm" onclick="closePasteRestoreModal()">✕</button>
+      </div>
+      <textarea id="pasteRestoreInput" rows="7" placeholder="Paste your SmartAttend JSON backup here..."></textarea>
+      <button type="button" class="btn btn-success w-full" onclick="applyPastedRestore()">✓ Restore Backup Data</button>
+    </div>
+  </div>
+
+  <!-- CLOUD SYNC MODAL (LAPTOP <-> PHONE LINK) -->
+  <div id="cloudSyncModal" class="modal-backdrop hidden">
+    <div class="modal-sheet">
+      <div class="row-between">
+        <span style="font-size:16px;font-weight:800;">☁ Laptop ↔ Phone Cloud Sync</span>
+        <button class="btn btn-soft btn-sm" onclick="closeCloudSyncModal()">✕</button>
+      </div>
+      <div style="font-size:12px;color:#475569;line-height:1.45;">
+        Connect a free <b>Firebase Realtime Database</b> URL and use the same <b>Room ID</b> on both your laptop web app and phone APK to sync students & attendance automatically.
+      </div>
+      <div>
+        <div class="label-xs" style="margin-bottom:4px;">Firebase Realtime Database URL</div>
+        <input id="firebaseUrlInput" type="url" class="w-full" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+      </div>
+      <div>
+        <div class="label-xs" style="margin-bottom:4px;">School / Class Room ID</div>
+        <input id="firebaseRoomInput" type="text" class="w-full" placeholder="e.g., class-10a" />
+      </div>
+      <div id="cloudSyncStatusText" style="font-size:12px;font-weight:700;color:#64748b;">Status: Offline (Local Storage only)</div>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-primary flex-1" onclick="saveAndConnectCloudSync()">Connect & Sync Now</button>
+        <button type="button" class="btn btn-soft" onclick="disconnectCloudSync()">Disconnect</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION (MOBILE) -->
   <nav class="bottom-nav">
     <div class="nav-grid">
       <button id="nav-scan" class="nav-btn active" onclick="switchTab('scan')">
@@ -671,11 +812,14 @@
   </nav>
 
   <script>
-    const STORAGE_KEY = 'smartattend_pro_face_manual_v1';
+    const STORAGE_KEY = 'smartattend_pro_unified_v1';
+    const CLOUD_CFG_KEY = 'smartattend_cloud_cfg_v1';
     const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/model';
     const NL = String.fromCharCode(10);
 
-    let appState = { students: [], attendance: {} };
+    let appState = { updatedAt: 0, students: [], attendance: {} };
+    let cloudCfg = { url: '', room: '' };
+    let cloudPollTimer = null;
     let modelsLoaded = false;
     let cameraStream = null;
     let enrollStream = null;
@@ -684,6 +828,7 @@
     let lastScanTimestamps = {};
     let pendingEnrollDescriptor = null;
     let pendingEnrollPhoto = '';
+    let lastExportFilename = 'SmartAttend_Backup.json';
 
     function getLocalDateStr(d) {
       const dt = d || new Date();
@@ -704,13 +849,21 @@
       } catch (e) {
         seedDemoData();
       }
+      try {
+        const cfgRaw = localStorage.getItem(CLOUD_CFG_KEY);
+        if (cfgRaw) cloudCfg = JSON.parse(cfgRaw);
+      } catch (e) {}
     }
 
-    function saveState() {
+    function saveState(skipCloudPush) {
+      appState.updatedAt = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       } catch (e) {}
       refreshAllViews();
+      if (!skipCloudPush && cloudCfg.url && cloudCfg.room) {
+        pushStateToCloud();
+      }
     }
 
     function seedDemoData() {
@@ -738,7 +891,7 @@
           };
         });
       }
-      saveState();
+      saveState(true);
     }
 
     function showToast(msg, icon) {
@@ -765,6 +918,103 @@
         osc.start();
         osc.stop(ctx.currentTime + 0.14);
       } catch (e) {}
+    }
+
+    // ==================== CLOUD SYNC (FIREBASE REST) ====================
+    function getCloudEndpoint() {
+      const base = (cloudCfg.url || '').trim().replace(/\/+$/, '');
+      const room = (cloudCfg.room || 'default').trim().replace(/[^a-zA-Z0-9_-]/g, '_');
+      return base + '/smartattend/' + room + '.json';
+    }
+
+    function openCloudSyncModal() {
+      document.getElementById('firebaseUrlInput').value = cloudCfg.url || '';
+      document.getElementById('firebaseRoomInput').value = cloudCfg.room || 'class-10a';
+      updateCloudStatusUI();
+      document.getElementById('cloudSyncModal').classList.remove('hidden');
+    }
+
+    function closeCloudSyncModal() {
+      document.getElementById('cloudSyncModal').classList.add('hidden');
+    }
+
+    function updateCloudStatusUI() {
+      const pill = document.getElementById('cloudSyncPill');
+      const txt = document.getElementById('cloudSyncStatusText');
+      if (cloudCfg.url && cloudCfg.room) {
+        pill.textContent = '☁ Synced: ' + cloudCfg.room;
+        pill.classList.add('connected');
+        if (txt) txt.textContent = 'Connected to room "' + cloudCfg.room + '"';
+      } else {
+        pill.textContent = '☁ Cloud Sync';
+        pill.classList.remove('connected');
+        if (txt) txt.textContent = 'Status: Offline (Local Storage only)';
+      }
+    }
+
+    async function saveAndConnectCloudSync() {
+      const url = (document.getElementById('firebaseUrlInput').value || '').trim();
+      const room = (document.getElementById('firebaseRoomInput').value || '').trim();
+      if (!url || !room) return showToast('Enter both Firebase URL and Room ID', '⚠️');
+      cloudCfg = { url: url, room: room };
+      localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+      updateCloudStatusUI();
+      await pullStateFromCloud(true);
+      startCloudPolling();
+      closeCloudSyncModal();
+    }
+
+    function disconnectCloudSync() {
+      cloudCfg = { url: '', room: '' };
+      localStorage.removeItem(CLOUD_CFG_KEY);
+      if (cloudPollTimer) clearInterval(cloudPollTimer);
+      cloudPollTimer = null;
+      updateCloudStatusUI();
+      showToast('Cloud Sync disconnected');
+    }
+
+    async function pushStateToCloud() {
+      if (!cloudCfg.url || !cloudCfg.room) return;
+      try {
+        await fetch(getCloudEndpoint(), {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(appState)
+        });
+      } catch (e) {}
+    }
+
+    async function pullStateFromCloud(pushIfEmpty) {
+      if (!cloudCfg.url || !cloudCfg.room) return;
+      try {
+        const res = await fetch(getCloudEndpoint());
+        if (!res.ok) return;
+        const remote = await res.json();
+        if (remote && Array.isArray(remote.students)) {
+          if ((remote.updatedAt || 0) > (appState.updatedAt || 0)) {
+            appState = remote;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            refreshAllViews();
+            showToast('Synced latest data from cloud!', '☁');
+          } else if (pushIfEmpty) {
+            await pushStateToCloud();
+            showToast('Uploaded local data to cloud!', '☁');
+          }
+        } else if (pushIfEmpty) {
+          await pushStateToCloud();
+          showToast('Cloud room initialized!', '☁');
+        }
+      } catch (e) {
+        if (pushIfEmpty) showToast('Could not reach Firebase URL', '⚠️');
+      }
+    }
+
+    function startCloudPolling() {
+      if (cloudPollTimer) clearInterval(cloudPollTimer);
+      if (!cloudCfg.url || !cloudCfg.room) return;
+      cloudPollTimer = setInterval(function () {
+        pullStateFromCloud(false);
+      }, 6000);
     }
 
     // ==================== FACE AI ====================
@@ -1392,6 +1642,50 @@
       }).join('');
     }
 
+    // ==================== ANDROID WEBVIEW-SAFE EXPORT & BACKUP ====================
+    function triggerUniversalDownload(textData, mimeType, filename, modalTitle) {
+      lastExportFilename = filename;
+      try {
+        const dataUri = 'data:' + mimeType + ';charset=utf-8,' + encodeURIComponent(textData);
+        const a = document.createElement('a');
+        a.href = dataUri;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      } catch (e) {}
+
+      document.getElementById('exportModalTitle').textContent = modalTitle;
+      document.getElementById('exportDataBox').value = textData;
+      document.getElementById('exportModal').classList.remove('hidden');
+    }
+
+    function closeExportModal() {
+      document.getElementById('exportModal').classList.add('hidden');
+    }
+
+    function copyExportedData() {
+      const box = document.getElementById('exportDataBox');
+      box.select();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(box.value);
+      } else {
+        document.execCommand('copy');
+      }
+      showToast('Copied to clipboard!', '📋');
+    }
+
+    async function shareExportedData() {
+      const text = document.getElementById('exportDataBox').value;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: lastExportFilename, text: text });
+          return;
+        } catch (e) {}
+      }
+      copyExportedData();
+    }
+
     function exportPeriodCSV() {
       const res = computePeriodStats();
       const lines = [['Roll', 'Name', 'Class', 'From', 'To', 'Present', 'Absent', '%'].join(',')].concat(
@@ -1399,17 +1693,27 @@
           return [r.roll, '"' + r.name + '"', '"' + r.className + '"', res.start, res.end, r.present, r.absent, r.pct + '%'].join(',');
         })
       );
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([lines.join(NL)], { type: 'text/csv' }));
-      a.download = 'Attendance_' + res.start + '_to_' + res.end + '.csv';
-      a.click();
+      const csvText = lines.join(NL);
+      triggerUniversalDownload(csvText, 'text/csv', 'Attendance_' + res.start + '_to_' + res.end + '.csv', 'CSV Report Export');
     }
 
     function exportBackupJSON() {
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' }));
-      a.download = 'SmartAttend_Backup_' + getLocalDateStr() + '.json';
-      a.click();
+      const cleanState = {
+        updatedAt: appState.updatedAt || Date.now(),
+        students: appState.students.map(function (s) {
+          return {
+            id: s.id,
+            roll: s.roll,
+            name: s.name,
+            className: s.className,
+            photo: '',
+            descriptor: s.descriptor || null
+          };
+        }),
+        attendance: appState.attendance
+      };
+      const jsonText = JSON.stringify(cleanState, null, 2);
+      triggerUniversalDownload(jsonText, 'application/json', 'SmartAttend_Backup_' + getLocalDateStr() + '.json', 'JSON Backup Export');
     }
 
     function importBackupJSON(e) {
@@ -1417,24 +1721,55 @@
       if (!f) return;
       const r = new FileReader();
       r.onload = function (ev) {
-        try {
-          const p = JSON.parse(ev.target.result);
-          if (Array.isArray(p.students)) {
-            appState = p;
-            saveState();
-            showToast('Backup restored!');
-          }
-        } catch (err) {
-          showToast('Invalid JSON file', '❌');
-        }
+        restoreFromJsonString(ev.target.result);
       };
       r.readAsText(f);
+    }
+
+    function openPasteRestoreModal() {
+      document.getElementById('pasteRestoreInput').value = '';
+      document.getElementById('pasteRestoreModal').classList.remove('hidden');
+    }
+
+    function closePasteRestoreModal() {
+      document.getElementById('pasteRestoreModal').classList.add('hidden');
+    }
+
+    function applyPastedRestore() {
+      const raw = (document.getElementById('pasteRestoreInput').value || '').trim();
+      if (!raw) return showToast('Paste backup JSON first', '⚠️');
+      if (restoreFromJsonString(raw)) {
+        closePasteRestoreModal();
+      }
+    }
+
+    function restoreFromJsonString(rawText) {
+      try {
+        const p = JSON.parse(rawText);
+        if (Array.isArray(p.students)) {
+          appState = {
+            updatedAt: Date.now(),
+            students: p.students,
+            attendance: p.attendance || {}
+          };
+          saveState();
+          showToast('Backup restored (' + p.students.length + ' students)!');
+          return true;
+        }
+        showToast('Invalid backup format', '❌');
+      } catch (err) {
+        showToast('Invalid JSON data', '❌');
+      }
+      return false;
     }
 
     function switchTab(t) {
       ['scan', 'students', 'register', 'reports'].forEach(function (x) {
         document.getElementById('tab-' + x).classList.toggle('hidden', x !== t);
-        document.getElementById('nav-' + x).classList.toggle('active', x === t);
+        const navEl = document.getElementById('nav-' + x);
+        if (navEl) navEl.classList.toggle('active', x === t);
+        const sideEl = document.getElementById('side-' + x);
+        if (sideEl) sideEl.classList.toggle('active', x === t);
       });
       if (t !== 'scan') stopCamera();
       refreshAllViews();
@@ -1457,9 +1792,14 @@
       });
       document.getElementById('manualMonthInput').value = today.slice(0, 7);
       loadState();
+      updateCloudStatusUI();
       applyPeriodPreset('year');
       refreshAllViews();
       loadFaceModels();
+      if (cloudCfg.url && cloudCfg.room) {
+        pullStateFromCloud(false);
+        startCloudPolling();
+      }
     });
   </script>
 </body>
